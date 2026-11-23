@@ -228,17 +228,13 @@ router.post('/clients', requireMasterAuth, async (req, res) => {
         [userId, hotelId, 'PROPIETARIO']
       );
 
-      // D. Crear la caja principal inicial
-      await tx.run(
-        `INSERT INTO cash_registers (hotel_id, user_id, name, opening_time, opening_balance, status)
-         VALUES (?, ?, 'Caja Principal Recepción', ?, 0, 'ABIERTA')`,
-        [hotelId, userId, today]
-      );
+      // D. Sin caja abierta de entrada: el hotel nace vacío y el cliente abre su
+      // primer turno desde Caja con su propia base (o se abre sola con el primer cobro).
 
       return { hotelId, userId, code };
     });
 
-    // Sembrar configuración base (Impuestos, Métodos de pago, Departamentos, Tipos de Habitación, PUC y Plantillas)
+    // Sembrar configuración técnica (impuestos, métodos de pago, departamentos, PUC y plantillas). Sin datos de ejemplo.
     if (initDatabase.ensureHotelDefaults) {
       await initDatabase.ensureHotelDefaults(result.hotelId);
     }

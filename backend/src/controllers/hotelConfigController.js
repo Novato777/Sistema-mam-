@@ -145,11 +145,8 @@ exports.createHotel = async (req, res) => {
         [req.user.id, hotelId, 'PROPIETARIO']
       );
 
-      await tx.run(
-        `INSERT INTO cash_registers (hotel_id, user_id, name, opening_time, opening_balance, status)
-         VALUES (?, ?, 'Caja Principal Recepción', ?, 0, 'ABIERTA')`,
-        [hotelId, req.user.id, today]
-      );
+      // Sin caja abierta de entrada: el hotel nace vacío y el primer turno se abre
+      // desde Caja (o automáticamente con el primer cobro).
 
       await tx.run(
         `INSERT INTO audit_logs (hotel_id, user_id, action, module, entity_id, details, date)

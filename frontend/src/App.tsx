@@ -44,13 +44,20 @@ function ProtectedLayout() {
   );
 }
 
+// La raíz abre directamente el inicio de sesión. Si ya hay sesión, va a Recepción.
+// La página comercial del producto (landing) vive en /inicio.
+function RootRoute() {
+  return localStorage.getItem('token') ? <Navigate to="/recepcion" replace /> : <Navigate to="/login" replace />;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
-          {/* Ruta pública de Landing */}
-          <Route path="/" element={<Landing />} />
+          {/* La raíz lleva al login; la landing del producto está en /inicio */}
+          <Route path="/" element={<RootRoute />} />
+          <Route path="/inicio" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/master" element={<ErrorBoundary><MasterSaaS /></ErrorBoundary>} />
 

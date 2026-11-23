@@ -8,7 +8,6 @@ import {
   Unlock,
   FileText,
   Ban,
-  BarChart3,
   CheckCircle2,
   AlertTriangle,
   Printer,
@@ -17,20 +16,18 @@ import {
   Calendar,
   Banknote,
   Smartphone,
-  ChevronDown,
   ChevronRight,
-  History
+  History,
+  SlidersHorizontal
 } from 'lucide-react';
 import { useHotel } from '../context/HotelContext';
 import API_URL from '../config/api';
 import {
   INPUT,
   money,
-  StatCard,
   Field,
   MoneyInput,
   Row,
-  Panel,
   EmptyText,
   Notice,
   SecondaryBtn,
@@ -39,13 +36,11 @@ import {
   Segmented,
   PayMethodPicker,
   flat,
-  toneFromBg,
   SECTION,
   SECTION_HEAD,
   HeadIcon,
   ModuleHeader
 } from '../components/ModuleUI';
-import type { Tone } from '../components/ModuleUI';
 
 /* =========================================================================
    TIPOS
@@ -139,6 +134,7 @@ interface CashMovementItem {
   voided_at?: string;
   voided_by_name?: string;
   compensating_movement_id?: number;
+  created_at?: string | null;
 }
 
 interface ReportData {
@@ -159,6 +155,7 @@ interface ReportData {
 type Direction = 'IN' | 'OUT';
 type Period = 'HOY' | 'SEMANA' | 'MES' | 'FECHAS';
 type CountMode = 'AUDIT' | 'CLOSE';
+type HistoryView = 'MOVIMIENTOS' | 'TURNOS' | 'RESUMEN';
 
 const EMPTY_REPORT: ReportData = {
   totals: { total_income: 0, total_expense: 0, net_balance: 0, voided_count: 0, movements_count: 0 },
@@ -227,6 +224,25 @@ const onlyDigits = (v: string | number) => Number(String(v).replace(/\D/g, '')) 
 const formatMoney = (val: number | string | null | undefined) => Number(val || 0).toLocaleString('es-CO');
 const hourOf = (iso?: string | null) => (iso ? iso.slice(11, 16) : '');
 const dateTime = (iso?: string | null) => (iso ? iso.slice(0, 16).replace('T', ' ') : '');
+
+/** Hora local (HH:MM) del movimiento, si el servidor la guardó. */
+const timeOf = (m: { created_at?: string | null }) => {
+  if (!m.created_at || m.created_at.length < 16) return '';
+  const d = new Date(m.created_at);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+};
+
+/** "Hoy", "Ayer" o "mié 19 nov". */
+const dayLabel = (day: string, today: string) => {
+  if (!day) return 'Sin fecha';
+  if (day === today) return 'Hoy';
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  if (day === localDate(y)) return 'Ayer';
+  const [Y, M, D] = day.slice(0, 10).split('-').map(Number);
+  const d = new Date(Y, (M || 1) - 1, D || 1);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+};
 
 const paymentLabel = (method: string) => {
   if (method === 'EFECTIVO') return 'Efectivo';
@@ -362,7 +378,8 @@ export default function Caja() {
     includeVoided: '1'
   });
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [showDetail, setShowDetail] = useState(false);
+  const [historyView, setHistoryView] = useState<HistoryView>('MOVIMIENTOS');
+  const extraFilters = (filters.shift !== 'ALL' ? 1 : 0) + (filters.paymentMethod !== 'ALL' ? 1 : 0);
   const [reportData, setReportData] = useState<ReportData>(EMPTY_REPORT);
 
   /* =======================================================================
@@ -828,29 +845,25 @@ export default function Caja() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 sm:p-4">
+                {/* Cifras del turno en una franja compacta (3 columnas también en celular) */}
+                <div className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
                   <BigFigure
-                    cardTone="sky"
-                    icon={<Banknote className="w-5 h-5" />}
-                    label="Efectivo en caja"
+                    icon={<Banknote className="w-4 h-4" />}
+                    label="Efectivo"
                     value={`$${formatMoney(register.summary.expected_cash)}`}
-                    hint={`Incluye la base de $${formatMoney(register.opening_balance)}`}
+                    hint={`Base $${formatMoney(register.opening_balance)}`}
                   />
                   <BigFigure
-                    cardTone="indigo"
-                    icon={<Smartphone className="w-5 h-5" />}
-                    label="Nequi, transf. y tarjeta"
+                    icon={<Smartphone className="w-4 h-4" />}
+                    label="Nequi / tarjeta"
                     value={`$${formatMoney(digitalTotal)}`}
-                    hint="No está en la caja física"
+                    hint="Fuera de la caja"
                   />
                   <BigFigure
-                    cardTone="slate"
-                    icon={<Calculator className="w-5 h-5" />}
-                    label="Total del turno"
+                    icon={<Calculator className="w-4 h-4" />}
+                    label="Total turno"
                     value={`$${formatMoney(register.summary.expected_total)}`}
-                    hint={`Entró $${formatMoney(register.summary.active_income)} · Salió $${formatMoney(
-                      register.summary.active_expense
-                    )}`}
+                    hint={`Salió $${formatMoney(register.summary.active_expense)}`}
                   />
                 </div>
               </section>
@@ -1048,7 +1061,7 @@ export default function Caja() {
                       canVoid={canVoid}
                       onReceipt={openReceipt}
                       onVoid={askVoid}
-                      compact
+                      todayStr={todayStr}
                     />
                   )}
                 </section>
@@ -1060,253 +1073,197 @@ export default function Caja() {
 
       {/* =====================================================================
           PESTAÑA 2: HISTORIAL
+          Filtros compactos, totales en una franja y una sola vista a la vez:
+          Movimientos · Turnos · Resumen.
       ===================================================================== */}
       {activeTab === 'HISTORIAL' && (
-        <div className="space-y-4 sm:space-y-5">
-          <section className={`p-4 sm:p-5 space-y-3 ${SECTION('indigo')}`}>
-            <Segmented<Period>
-              value={period}
-              onChange={changePeriod}
-              options={[
-                { id: 'HOY', label: 'Hoy' },
-                { id: 'SEMANA', label: '7 días' },
-                { id: 'MES', label: 'Este mes' },
-                { id: 'FECHAS', label: 'Fechas' }
-              ]}
-            />
-            {period === 'FECHAS' && (
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Desde">
-                  <input
-                    type="date"
-                    value={filters.startDate}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))}
-                    className={INPUT}
-                  />
-                </Field>
-                <Field label="Hasta">
-                  <input
-                    type="date"
-                    value={filters.endDate}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
-                    className={INPUT}
-                  />
-                </Field>
-              </div>
-            )}
-            <Segmented
-              value={filters.type}
-              onChange={(v) => setFilters((prev) => ({ ...prev, type: v }))}
-              options={[
-                { id: 'ALL', label: 'Todo' },
-                { id: 'INGRESO', label: 'Entradas', color: 'bg-emerald-600' },
-                { id: 'EGRESO', label: 'Salidas', color: 'bg-rose-600' }
-              ]}
-            />
-            <button
-              type="button"
-              onClick={() => setShowMoreFilters((v) => !v)}
-              aria-expanded={showMoreFilters}
-              className="h-10 px-4 rounded-xl border-2 border-slate-400 dark:border-slate-500 bg-white/95 dark:bg-slate-900 text-sm font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ChevronDown className={`w-4 h-4 transition-transform ${showMoreFilters ? 'rotate-180' : ''}`} />
-              {showMoreFilters ? 'Menos filtros' : 'Más filtros'}
-            </button>
-            {showMoreFilters && (
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Turno">
-                  <select
-                    value={filters.shift}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, shift: e.target.value }))}
-                    className={INPUT}
-                  >
-                    <option value="ALL">Todos</option>
-                    <option value="MAÑANA">Mañana</option>
-                    <option value="TARDE">Tarde</option>
-                    <option value="NOCHE">Noche</option>
-                  </select>
-                </Field>
-                <Field label="Forma de pago">
-                  <select
-                    value={filters.paymentMethod}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, paymentMethod: e.target.value }))}
-                    className={INPUT}
-                  >
-                    <option value="ALL">Todas</option>
-                    <option value="EFECTIVO">Efectivo</option>
-                    <option value="TRANSFERENCIA">Nequi / Transf.</option>
-                    <option value="TARJETA">Tarjeta</option>
-                  </select>
-                </Field>
-              </div>
-            )}
-          </section>
-
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <StatCard variant="flat" color="bg-emerald-700" label="Entró" value={`+$${formatMoney(reportData.totals.total_income)}`} compact />
-            <StatCard variant="flat" color="bg-rose-700" label="Salió" value={`−$${formatMoney(reportData.totals.total_expense)}`} compact />
-            <StatCard variant="flat" color="bg-indigo-700" label="Quedó" value={`$${formatMoney(reportData.totals.net_balance)}`} compact />
-          </div>
-
-          <section className={SECTION('sky')}>
-            <div className={SECTION_HEAD('sky')}>
-              <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2.5">
-                <HeadIcon t="sky">
-                  <FileText className="w-5 h-5 shrink-0" />
-                </HeadIcon>
-                {reportData.movements.length} movimiento{reportData.movements.length === 1 ? '' : 's'}
-              </h2>
-            </div>
-            {reportData.movements.length === 0 ? (
-              <div className="p-10 text-center space-y-2">
-                <FileText className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600" />
-                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                  No hay movimientos en este periodo.
-                </p>
-              </div>
-            ) : (
-              <MovementList
-                movements={reportData.movements}
-                canVoid={canVoid}
-                onReceipt={openReceipt}
-                onVoid={askVoid}
+        <div className="space-y-4">
+          {/* ---------- Filtros ---------- */}
+          <section className={`${CARD} p-3 sm:p-4 space-y-3`}>
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2 sm:gap-3">
+              <Chips<Period>
+                label="Periodo"
+                value={period}
+                onChange={changePeriod}
+                options={[
+                  { id: 'HOY', label: 'Hoy' },
+                  { id: 'SEMANA', label: '7 días' },
+                  { id: 'MES', label: 'Este mes' },
+                  { id: 'FECHAS', label: 'Fechas' }
+                ]}
               />
+              <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+                <Chips
+                  label="Tipo"
+                  value={filters.type}
+                  onChange={(v) => setFilters((prev) => ({ ...prev, type: v }))}
+                  options={[
+                    { id: 'ALL', label: 'Todo' },
+                    { id: 'INGRESO', label: 'Entradas' },
+                    { id: 'EGRESO', label: 'Salidas' }
+                  ]}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMoreFilters((v) => !v)}
+                  aria-expanded={showMoreFilters}
+                  className={`h-10 px-3.5 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                    extraFilters > 0
+                      ? 'border-indigo-400 dark:border-indigo-500/60 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-200'
+                      : 'border-slate-300 dark:border-slate-600 bg-transparent text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  Filtros{extraFilters > 0 ? ` (${extraFilters})` : ''}
+                </button>
+              </div>
+            </div>
+            {(period === 'FECHAS' || showMoreFilters) && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                {period === 'FECHAS' && (
+                  <>
+                    <Field label="Desde">
+                      <input
+                        type="date"
+                        value={filters.startDate}
+                        onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))}
+                        className={INPUT}
+                      />
+                    </Field>
+                    <Field label="Hasta">
+                      <input
+                        type="date"
+                        value={filters.endDate}
+                        onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
+                        className={INPUT}
+                      />
+                    </Field>
+                  </>
+                )}
+                {showMoreFilters && (
+                  <>
+                    <Field label="Turno">
+                      <select
+                        value={filters.shift}
+                        onChange={(e) => setFilters((prev) => ({ ...prev, shift: e.target.value }))}
+                        className={INPUT}
+                      >
+                        <option value="ALL">Todos</option>
+                        <option value="MAÑANA">Mañana</option>
+                        <option value="TARDE">Tarde</option>
+                        <option value="NOCHE">Noche</option>
+                      </select>
+                    </Field>
+                    <Field label="Forma de pago">
+                      <select
+                        value={filters.paymentMethod}
+                        onChange={(e) => setFilters((prev) => ({ ...prev, paymentMethod: e.target.value }))}
+                        className={INPUT}
+                      >
+                        <option value="ALL">Todas</option>
+                        <option value="EFECTIVO">Efectivo</option>
+                        <option value="TRANSFERENCIA">Nequi / Transf.</option>
+                        <option value="TARJETA">Tarjeta</option>
+                      </select>
+                    </Field>
+                  </>
+                )}
+              </div>
             )}
           </section>
 
-          {/* Cierres de turno */}
-          <Panel accent="indigo" title="Turnos y cierres" icon={<Clock className="w-5 h-5 shrink-0" />}>
-            {recentRegisters.length === 0 ? (
-              <EmptyText>Aún no se han abierto cajas.</EmptyText>
-            ) : (
-              <ul className="list-scroll space-y-2.5 pr-0.5">
-                {recentRegisters.map((r) => {
-                  const isOpen = r.status === 'ABIERTA';
-                  const cardTone: Tone = isOpen
-                    ? 'emerald'
-                    : r.difference === 0
-                    ? 'slate'
-                    : r.difference > 0
-                    ? 'sky'
-                    : 'rose';
-                  return (
-                    <SummaryRow
-                      key={r.id}
-                      cardTone={cardTone}
-                      title={`${pointLabel(r.operation_point)} · turno ${r.shift.toLowerCase()}`}
-                      subtitle={`${r.operator_name || 'Administrador'} · ${dateTime(r.opening_time)}${
-                        r.closing_time ? ` → ${hourOf(r.closing_time)}` : ''
-                      }`}
-                      right={
-                        isOpen ? (
-                          <span className="px-3 py-1 rounded-full text-xs font-bold text-white bg-emerald-700">
-                            Abierta
-                          </span>
-                        ) : (
-                          <>
-                            <p className="text-sm font-black text-slate-900 dark:text-white">
-                              ${formatMoney(r.closing_balance)}
-                            </p>
-                            <p className={`text-xs font-black ${diffClass(r.difference)}`}>
-                              {r.difference === 0
-                                ? '✓ Cuadró'
-                                : r.difference > 0
-                                ? `Sobró $${formatMoney(r.difference)}`
-                                : `Faltó $${formatMoney(Math.abs(r.difference))}`}
-                            </p>
-                          </>
-                        )
-                      }
-                    />
-                  );
-                })}
-              </ul>
-            )}
-          </Panel>
+          {/* ---------- Totales del periodo (una sola franja) ---------- */}
+          <section className={`${CARD} grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-700`}>
+            <Total
+              label="Entró"
+              value={`${Number(reportData.totals.total_income) > 0 ? '+' : ''}$${formatMoney(reportData.totals.total_income)}`}
+              valueClass={Number(reportData.totals.total_income) > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}
+            />
+            <Total
+              label="Salió"
+              value={`${Number(reportData.totals.total_expense) > 0 ? '−' : ''}$${formatMoney(reportData.totals.total_expense)}`}
+              valueClass={Number(reportData.totals.total_expense) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}
+            />
+            <Total label="Quedó" value={`$${formatMoney(reportData.totals.net_balance)}`} valueClass="text-slate-900 dark:text-white" />
+          </section>
 
-          {/* Resumen detallado (opcional) */}
-          <button
-            type="button"
-            onClick={() => setShowDetail((v) => !v)}
-            aria-expanded={showDetail}
-            className="w-full h-12 rounded-2xl border-2 border-indigo-500 bg-white/95 dark:bg-slate-900 text-sm font-bold text-indigo-800 dark:text-indigo-200 inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <BarChart3 className="w-5 h-5" />
-            {showDetail ? 'Ocultar resumen detallado' : 'Ver resumen detallado'}
-            <ChevronDown className={`w-4 h-4 transition-transform ${showDetail ? 'rotate-180' : ''}`} />
-          </button>
+          {/* ---------- Una vista a la vez ---------- */}
+          <Segmented<HistoryView>
+            value={historyView}
+            onChange={setHistoryView}
+            options={[
+              { id: 'MOVIMIENTOS', label: 'Movimientos' },
+              { id: 'TURNOS', label: 'Turnos' },
+              { id: 'RESUMEN', label: 'Resumen' }
+            ]}
+          />
 
-          {showDetail && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-              <Panel accent="indigo" title="Por forma de pago" icon={<BarChart3 className="w-5 h-5 shrink-0" />}>
-                {reportData.report_by_method.length === 0 ? (
-                  <EmptyText>Sin movimientos en este periodo.</EmptyText>
+          {historyView === 'MOVIMIENTOS' && (
+            <section className={`${CARD} overflow-hidden`}>
+              {reportData.movements.length === 0 ? (
+                <EmptyState text="No hay movimientos en este periodo." />
+              ) : (
+                <MovementList
+                  movements={reportData.movements}
+                  canVoid={canVoid}
+                  onReceipt={openReceipt}
+                  onVoid={askVoid}
+                  todayStr={todayStr}
+                  groupByDay
+                />
+              )}
+            </section>
+          )}
+
+          {historyView === 'TURNOS' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <ListCard title="Turnos y cierres" icon={<Clock className="w-4 h-4" />}>
+                {recentRegisters.length === 0 ? (
+                  <EmptyState text="Aún no se han abierto cajas." />
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {reportData.report_by_method.map((pm: any) => (
-                      <FlowCard
-                        key={pm.payment_method}
-                        title={paymentLabel(pm.payment_method)}
-                        color={METHOD_COLOR[pm.payment_method] || 'bg-slate-700'}
-                        income={formatMoney(pm.income)}
-                        expense={formatMoney(pm.expense)}
-                        net={formatMoney(pm.net)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </Panel>
-
-              <Panel accent="violet" title="Por día" icon={<Calendar className="w-5 h-5 shrink-0" />}>
-                {reportData.report_by_date.length === 0 ? (
-                  <EmptyText>Sin movimientos registrados.</EmptyText>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-0.5">
-                    {reportData.report_by_date.map((d: any) => (
-                      <FlowCard
-                        key={d.date}
-                        title={d.date}
-                        color="bg-violet-700"
-                        income={formatMoney(d.income)}
-                        expense={formatMoney(d.expense)}
-                        net={formatMoney(d.net)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </Panel>
-
-              <Panel accent="slate" title="Por cajero" icon={<Users className="w-5 h-5 shrink-0" />}>
-                {reportData.report_by_user.length === 0 ? (
-                  <EmptyText>Sin movimientos en este periodo.</EmptyText>
-                ) : (
-                  <ul className="list-scroll space-y-2.5">
-                    {reportData.report_by_user.map((u: any) => (
-                      <SummaryRow
-                        key={u.user_id}
-                        cardTone="indigo"
-                        title={u.cashier_name}
-                        subtitle={`${u.movements_count} movimiento(s)`}
-                        right={
-                          <span className="text-base font-black text-emerald-800 dark:text-emerald-300">
-                            ${formatMoney(u.net)}
-                          </span>
-                        }
-                      />
-                    ))}
+                  <ul className="list-scroll divide-y divide-slate-200 dark:divide-slate-700/70">
+                    {recentRegisters.map((r) => {
+                      const isOpen = r.status === 'ABIERTA';
+                      return (
+                        <SummaryRow
+                          key={r.id}
+                          title={`${pointLabel(r.operation_point)} · turno ${r.shift.toLowerCase()}`}
+                          subtitle={`${r.operator_name || 'Administrador'} · ${dateTime(r.opening_time)}${
+                            r.closing_time ? ` → ${hourOf(r.closing_time)}` : ''
+                          }`}
+                          right={
+                            isOpen ? (
+                              <Pill tone="emerald">Abierta</Pill>
+                            ) : (
+                              <>
+                                <p className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
+                                  ${formatMoney(r.closing_balance)}
+                                </p>
+                                <p className={`text-xs font-bold ${diffClass(r.difference)}`}>
+                                  {r.difference === 0
+                                    ? '✓ Cuadró'
+                                    : r.difference > 0
+                                    ? `Sobró $${formatMoney(r.difference)}`
+                                    : `Faltó $${formatMoney(Math.abs(r.difference))}`}
+                                </p>
+                              </>
+                            )
+                          }
+                        />
+                      );
+                    })}
                   </ul>
                 )}
-              </Panel>
+              </ListCard>
 
-              <Panel accent="emerald" title="Conteos de dinero" icon={<Calculator className="w-5 h-5 shrink-0" />}>
+              <ListCard title="Conteos de dinero" icon={<Calculator className="w-4 h-4" />}>
                 {recentAudits.length === 0 ? (
-                  <EmptyText>No hay conteos registrados.</EmptyText>
+                  <EmptyState text="No hay conteos registrados." />
                 ) : (
-                  <ul className="list-scroll space-y-2.5">
+                  <ul className="list-scroll divide-y divide-slate-200 dark:divide-slate-700/70">
                     {recentAudits.map((a) => (
                       <SummaryRow
                         key={a.id}
-                        cardTone={a.total_difference === 0 ? 'emerald' : 'amber'}
                         title={a.register_name}
                         subtitle={`${dateTime(a.created_at)} · ${a.auditor_name}`}
                         right={
@@ -1318,7 +1275,48 @@ export default function Caja() {
                     ))}
                   </ul>
                 )}
-              </Panel>
+              </ListCard>
+            </div>
+          )}
+
+          {historyView === 'RESUMEN' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <ListCard title="Por forma de pago" icon={<Banknote className="w-4 h-4" />}>
+                <FlowTable
+                  rows={reportData.report_by_method.map((pm: any) => ({
+                    key: pm.payment_method,
+                    label: paymentLabel(pm.payment_method),
+                    income: pm.income,
+                    expense: pm.expense,
+                    net: pm.net
+                  }))}
+                />
+              </ListCard>
+              <ListCard title="Por cajero" icon={<Users className="w-4 h-4" />}>
+                <FlowTable
+                  rows={reportData.report_by_user.map((u: any) => ({
+                    key: String(u.user_id),
+                    label: u.cashier_name,
+                    hint: `${u.movements_count} mov.`,
+                    income: u.income,
+                    expense: u.expense,
+                    net: u.net
+                  }))}
+                />
+              </ListCard>
+              <div className="lg:col-span-2">
+                <ListCard title="Por día" icon={<Calendar className="w-4 h-4" />}>
+                  <FlowTable
+                    rows={reportData.report_by_date.map((d: any) => ({
+                      key: d.date,
+                      label: dayLabel(d.date, todayStr),
+                      income: d.income,
+                      expense: d.expense,
+                      net: d.net
+                    }))}
+                  />
+                </ListCard>
+              </div>
             </div>
           )}
         </div>
@@ -1519,40 +1517,29 @@ export default function Caja() {
 ========================================================================= */
 
 function BigFigure({
-  cardTone,
   icon,
   label,
   value,
   hint
 }: {
-  cardTone: Tone;
   icon: React.ReactNode;
   label: string;
   value: string;
   hint: string;
 }) {
   return (
-    <div className={`rounded-2xl px-4 py-3.5 space-y-0.5 bg-white/95 dark:bg-slate-900 border-2 ${FIGURE_BORDER[cardTone]}`}>
-      <p className="flex items-center gap-1.5 text-sm font-bold text-slate-700 dark:text-slate-200">
-        {icon}
-        {label}
+    <div className="px-3 sm:px-5 py-3 min-w-0 space-y-0.5">
+      <p className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 min-w-0">
+        <span className="shrink-0 hidden min-[400px]:inline">{icon}</span>
+        <span className="truncate">{label}</span>
       </p>
-      <p className="text-2xl font-black text-slate-900 dark:text-white">{value}</p>
-      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{hint}</p>
+      <p className="text-base min-[400px]:text-lg sm:text-2xl font-black text-slate-900 dark:text-white tabular-nums leading-tight [overflow-wrap:anywhere]">
+        {value}
+      </p>
+      <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{hint}</p>
     </div>
   );
 }
-
-const FIGURE_BORDER: Record<Tone, string> = {
-  slate: 'border-slate-400 dark:border-slate-500',
-  emerald: 'border-emerald-500 dark:border-emerald-500',
-  rose: 'border-rose-500 dark:border-rose-500',
-  amber: 'border-amber-500 dark:border-amber-500',
-  sky: 'border-sky-500 dark:border-sky-500',
-  indigo: 'border-indigo-500 dark:border-indigo-500',
-  violet: 'border-violet-500 dark:border-violet-500',
-  teal: 'border-teal-500 dark:border-teal-500'
-};
 
 function DirectionButton({
   active,
@@ -1589,100 +1576,204 @@ function DirectionButton({
   );
 }
 
+/** Superficie neutra de las tarjetas del historial (sin color de fondo). */
+const CARD = 'surface-neutral rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900';
+
+/** Grupo de opciones compacto (chips) con etiqueta accesible. */
+function Chips<T extends string>({
+  label,
+  value,
+  onChange,
+  options
+}: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: Array<{ id: T; label: string }>;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.id)}
+            className={`h-10 px-3 sm:px-3.5 rounded-xl text-sm font-bold border cursor-pointer ${
+              on
+                ? 'bg-indigo-600 border-indigo-600 text-white'
+                : 'bg-transparent border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500'
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Una cifra de la franja de totales. */
+function Total({ label, value, valueClass }: { label: string; value: string; valueClass: string }) {
+  return (
+    <div className="px-3 sm:px-5 py-3 min-w-0">
+      <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">{label}</p>
+      <p className={`text-base min-[400px]:text-lg sm:text-2xl font-black tabular-nums leading-tight [overflow-wrap:anywhere] ${valueClass}`}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return (
+    <div className="p-8 text-center space-y-2">
+      <FileText className="w-9 h-9 mx-auto text-slate-300 dark:text-slate-600" />
+      <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">{text}</p>
+    </div>
+  );
+}
+
+/** Tarjeta neutra con título pequeño, para listas y tablas del historial. */
+function ListCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className={`${CARD} overflow-hidden`}>
+      <h3 className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2">
+        <span className="text-slate-500 dark:text-slate-400">{icon}</span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+const PILL: Record<'emerald' | 'rose' | 'amber' | 'slate', string> = {
+  emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+  rose: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
+  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
+  slate: 'bg-slate-200 text-slate-700 dark:bg-slate-700/60 dark:text-slate-300'
+};
+
+function Pill({ tone, children }: { tone: keyof typeof PILL; children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold max-w-full ${PILL[tone]}`}>
+      <span className="truncate">{children}</span>
+    </span>
+  );
+}
+
 /**
- * Lista de movimientos: cada movimiento es una card con su color
- * (verde = entró, rojo = salió, gris = anulado, ámbar = ajuste) y botones
- * con texto siempre visibles.
+ * Lista de movimientos en filas compactas: ícono, concepto, detalle, valor y
+ * acciones. En el historial se agrupa por día con el neto de cada día.
  */
 function MovementList({
   movements,
   canVoid,
   onReceipt,
   onVoid,
-  compact = false
+  todayStr,
+  groupByDay = false
 }: {
   movements: CashMovementItem[];
   canVoid: boolean;
   onReceipt: (id: number) => void;
   onVoid: (m: CashMovementItem) => void;
-  compact?: boolean;
+  todayStr: string;
+  groupByDay?: boolean;
 }) {
+  const groups: Array<{ day: string; items: CashMovementItem[]; net: number }> = [];
+  for (const m of movements) {
+    const day = groupByDay ? (m.date || '').slice(0, 10) : '';
+    let g = groups[groups.length - 1];
+    if (!g || g.day !== day) {
+      g = { day, items: [], net: 0 };
+      groups.push(g);
+    }
+    g.items.push(m);
+    if (Number(m.voided) !== 1) g.net += (isIncome(m) ? 1 : -1) * Number(m.amount || 0);
+  }
+
   return (
-    <ul className="list-scroll p-3 sm:p-4 space-y-2.5">
-      {movements.map((m) => {
-        const inc = isIncome(m);
-        const isVoided = Number(m.voided) === 1;
-        const isComp = Number(m.is_compensating) === 1;
-        const muted = isVoided || isComp;
-        const cardTone = isVoided ? 'slate' : isComp ? 'amber' : inc ? 'emerald' : 'rose';
-        const iconBg = isVoided ? 'bg-slate-600' : isComp ? 'bg-amber-700' : inc ? 'bg-emerald-700' : 'bg-rose-700';
-        return (
-          <li key={m.id} className={`rounded-2xl p-3 space-y-2.5 ${flat(cardTone)}`}>
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white ${iconBg}`}>
-                {isVoided ? (
-                  <Ban className="w-5 h-5" />
-                ) : inc ? (
-                  <ArrowUpRight className="w-5 h-5" />
-                ) : (
-                  <ArrowDownRight className="w-5 h-5" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2">{m.description}</p>
-                <p className="text-xs font-semibold leading-snug text-slate-600 dark:text-slate-300">
-                  {paymentLabel(m.payment_method)}
-                  {compact ? ` · ${hourOf(m.date) || m.date}` : ` · ${m.date}${m.cashier_name ? ` · ${m.cashier_name}` : ''}`}
-                </p>
-              </div>
-              <span
-                className={`text-base font-black shrink-0 ${
-                  isVoided
-                    ? 'line-through text-slate-500 dark:text-slate-400'
-                    : inc
-                    ? 'text-emerald-800 dark:text-emerald-300'
-                    : 'text-rose-800 dark:text-rose-300'
-                }`}
-              >
-                {inc ? '+' : '−'}${formatMoney(m.amount)}
+    <div className="list-scroll">
+      {groups.map((g) => (
+        <div key={g.day || 'all'}>
+          {groupByDay && (
+            <div className="sticky top-0 z-[1] px-4 py-2 flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+              <span className="text-xs font-black uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                {dayLabel(g.day, todayStr)}
+              </span>
+              <span className={`text-xs font-bold tabular-nums ${g.net >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                {g.net >= 0 ? '+' : '−'}${formatMoney(Math.abs(g.net))}
               </span>
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {muted ? (
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-white max-w-full ${
-                    isVoided ? 'bg-slate-600' : 'bg-amber-700'
-                  }`}
-                >
-                  <span className="line-clamp-2 break-words">
-                    {isVoided ? `Anulado: ${m.void_reason || 'sin motivo'}` : 'Ajuste por anulación'}
+          )}
+          <ul className="divide-y divide-slate-200 dark:divide-slate-700/70">
+            {g.items.map((m) => {
+              const inc = isIncome(m);
+              const isVoided = Number(m.voided) === 1;
+              const isComp = Number(m.is_compensating) === 1;
+              const muted = isVoided || isComp;
+              const iconCls = isVoided
+                ? 'bg-slate-200 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
+                : isComp
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                : inc
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+              const time = timeOf(m);
+              const meta = [time, paymentLabel(m.payment_method), groupByDay ? m.cashier_name : '', m.receipt_number]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <li key={m.id} className="px-3 sm:px-4 py-3 flex items-start gap-3">
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconCls}`}>
+                    {isVoided ? <Ban className="w-4 h-4" /> : inc ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
                   </span>
-                </span>
-              ) : (
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
-                  {m.receipt_number}
-                </span>
-              )}
-              <div className="flex gap-2 shrink-0 ml-auto">
-                <ActionBtn onClick={() => onReceipt(m.id)} icon={<Printer className="w-4 h-4" />}>
-                  Recibo
-                </ActionBtn>
-                {!muted && canVoid && (
-                  <ActionBtn danger onClick={() => onVoid(m)} icon={<Ban className="w-4 h-4" />}>
-                    Anular
-                  </ActionBtn>
-                )}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className={`text-sm font-bold leading-snug line-clamp-2 ${muted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`}>
+                      {m.description}
+                    </p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">{meta}</p>
+                    {muted && (
+                      <Pill tone={isVoided ? 'slate' : 'amber'}>
+                        {isVoided ? `Anulado: ${m.void_reason || 'sin motivo'}` : 'Ajuste por anulación'}
+                      </Pill>
+                    )}
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      <ActionBtn onClick={() => onReceipt(m.id)} icon={<Printer className="w-4 h-4" />}>
+                        Recibo
+                      </ActionBtn>
+                      {!muted && canVoid && (
+                        <ActionBtn danger onClick={() => onVoid(m)} icon={<Ban className="w-4 h-4" />}>
+                          Anular
+                        </ActionBtn>
+                      )}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-sm sm:text-base font-black tabular-nums ${
+                      isVoided
+                        ? 'line-through text-slate-400 dark:text-slate-500'
+                        : inc
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {inc ? '+' : '−'}${formatMoney(m.amount)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
-/** Botón pequeño con icono + texto y contorno marcado (visible en claro y oscuro). */
+/** Botón pequeño de acción dentro de una fila (texto visible, sin relleno fuerte). */
 function ActionBtn({
   onClick,
   icon,
@@ -1698,10 +1789,10 @@ function ActionBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`h-9 px-3 rounded-lg border-2 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+      className={`h-8 px-2.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
         danger
-          ? 'bg-rose-600 border-rose-600 text-white hover:bg-rose-700'
-          : 'bg-white/95 dark:bg-slate-900 border-slate-400 dark:border-slate-500 text-slate-800 dark:text-slate-100 hover:border-slate-600 dark:hover:border-slate-300'
+          ? 'border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 bg-transparent hover:bg-rose-50 dark:hover:bg-rose-500/10'
+          : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800'
       }`}
     >
       {icon}
@@ -1710,26 +1801,66 @@ function ActionBtn({
   );
 }
 
-/** Card de una fila de resumen (turnos, cajeros, conteos). */
+/** Fila de resumen (turnos, conteos). */
 function SummaryRow({
-  cardTone,
   title,
   subtitle,
   right
 }: {
-  cardTone: Tone;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   right: React.ReactNode;
 }) {
   return (
-    <li className={`rounded-2xl px-4 py-3 flex items-center justify-between gap-3 ${flat(cardTone)}`}>
+    <li className="px-4 py-3 flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold leading-snug text-slate-900 dark:text-white line-clamp-2 break-words">{title}</p>
-        {subtitle && <p className="text-xs font-semibold leading-snug text-slate-600 dark:text-slate-300">{subtitle}</p>}
+        {subtitle && <p className="text-xs font-medium leading-snug text-slate-500 dark:text-slate-400">{subtitle}</p>}
       </div>
       <div className="text-right shrink-0">{right}</div>
     </li>
+  );
+}
+
+/** Tabla simple Entró / Salió / Quedó (resumen por forma de pago, cajero o día). */
+function FlowTable({
+  rows
+}: {
+  rows: Array<{ key: string; label: string; hint?: string; income: number; expense: number; net: number }>;
+}) {
+  if (rows.length === 0) return <EmptyState text="Sin movimientos en este periodo." />;
+  return (
+    <div className="table-scroll">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-xs font-bold text-slate-500 dark:text-slate-400 text-right">
+            <th className="px-4 py-2 text-left font-bold"> </th>
+            <th className="px-3 py-2 font-bold">Entró</th>
+            <th className="px-3 py-2 font-bold">Salió</th>
+            <th className="px-4 py-2 font-bold">Quedó</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/70">
+          {rows.map((r) => (
+            <tr key={r.key} className="tabular-nums">
+              <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-white">
+                {r.label}
+                {r.hint && <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">{r.hint}</span>}
+              </td>
+              <td className="px-3 py-2.5 text-right font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                +${formatMoney(r.income)}
+              </td>
+              <td className="px-3 py-2.5 text-right font-semibold text-rose-700 dark:text-rose-300 whitespace-nowrap">
+                −${formatMoney(r.expense)}
+              </td>
+              <td className="px-4 py-2.5 text-right font-black text-slate-900 dark:text-white whitespace-nowrap">
+                ${formatMoney(r.net)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -1817,35 +1948,6 @@ function CountForm({
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function FlowCard({
-  title,
-  color,
-  income,
-  expense,
-  net
-}: {
-  title: string;
-  color: string;
-  income: string;
-  expense: string;
-  net: string;
-}) {
-  return (
-    <div className={SECTION(toneFromBg(color))}>
-      <div className={`px-4 py-2.5 ${color} text-white text-sm font-black truncate flex items-center gap-2`}>
-        {title}
-      </div>
-      <div className="p-4 space-y-1.5 text-sm">
-        <Row label="Entró" value={`+$${income}`} valueClass="text-emerald-700 dark:text-emerald-400" />
-        <Row label="Salió" value={`−$${expense}`} valueClass="text-rose-700 dark:text-rose-400" />
-        <div className="pt-1.5 border-t border-slate-300 dark:border-slate-700">
-          <Row label="Quedó" value={`$${net}`} />
-        </div>
-      </div>
     </div>
   );
 }

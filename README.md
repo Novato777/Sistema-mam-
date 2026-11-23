@@ -47,6 +47,8 @@ Está diseñado para que lo use cualquier persona del hotel sin capacitación t�
 
 ## 2. Módulos
 
+La dirección principal del sistema abre el **inicio de sesión** (o Recepción si ya hay sesión). La página comercial del producto está en `/inicio`.
+
 El menú lateral muestra solo los módulos para los que el usuario tiene permiso.
 
 ### 🛏️ Recepción (`/recepcion`)
@@ -336,6 +338,13 @@ La capa [config/db.js](backend/src/config/db.js) expone la misma interfaz (`get`
 - `hotel_id` es obligatorio en los registros de cada hotel.
 
 Las operaciones de varios pasos (check-in, check-out, pagos, compras) se ejecutan en **transacciones**: o se guarda todo o no se guarda nada.
+
+### Hoteles nuevos: arrancan vacíos
+Al crear un hotel (desde el Panel Master o desde Configuración) solo se carga la **configuración técnica** que el sistema necesita para funcionar: impuestos (solo "Exento" activo), formas de pago, áreas, plan de cuentas (PUC), reglas contables y plantillas de mensajes.
+
+**No** se crean datos de negocio: ni tipos de habitación, ni servicios, ni inventario, ni proveedores, ni mesas, ni una caja abierta. El cliente configura todo desde cero; Configuración muestra una guía de "Primeros pasos" mientras falte lo básico. La caja se abre desde el módulo Caja (o sola con el primer cobro).
+
+La migración 4 (`limpiar_datos_de_ejemplo`) borra los datos de ejemplo que creaban las versiones anteriores, **solo si nunca se usaron** (sin ventas, compras, movimientos, habitaciones ni reservas asociadas).
 
 > ⚠️ Las migraciones se ejecutan solas en el primer arranque de cada versión. **Haz una copia de seguridad de la base de producción antes de desplegar una versión nueva.**
 

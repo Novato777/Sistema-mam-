@@ -136,7 +136,7 @@ export function StatCard({
   active?: boolean;
   className?: string;
 }) {
-  const cls = `min-w-0 ${color} text-white rounded-2xl ${variant === 'flat' ? '' : 'shadow-sm'} flex flex-col justify-between text-left ${
+  const cls = `stat-card min-w-0 ${color} text-white rounded-2xl ${variant === 'flat' ? '' : 'shadow-sm'} flex flex-col justify-between text-left ${
     compact ? 'p-3 sm:p-4 gap-1' : 'p-4 gap-3 min-h-[112px]'
   } ${active ? 'ring-4 ring-offset-2 ring-offset-slate-100 dark:ring-offset-slate-950 ring-indigo-400' : ''} ${className}`;
   const content = (

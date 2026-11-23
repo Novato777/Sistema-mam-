@@ -11,8 +11,8 @@ body {
 }
 
 .dark body {
-  background-color: #030712;
-  color: #f9fafb;
+  background-color: var(--color-slate-950);
+  color: var(--color-slate-100);
 }
 
 * {
@@ -36,10 +36,10 @@ body {
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--color-slate-700);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--color-slate-600);
 }
 
 /* ============================================================
@@ -115,70 +115,56 @@ body {
 
 /* Soporte Inteligente de Modo Oscuro para tarjetas, modales y formularios */
 .dark .bg-white {
-  background-color: #0f172a;
-  border-color: #1e293b;
-  color: #f8fafc;
+  background-color: var(--color-slate-900);
+  border-color: var(--color-slate-700);
+  color: var(--color-slate-100);
 }
 
 .dark .bg-slate-50 {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: #f1f5f9;
+  background-color: var(--color-slate-800);
+  border-color: var(--color-slate-700);
+  color: var(--color-slate-100);
 }
 
 .dark .bg-slate-100 {
-  background-color: #1e293b;
-  color: #f1f5f9;
-}
-
-/* Colores sólidos más vivos en modo oscuro: los tonos -700 (encabezados,
-   botones, etiquetas de estado) suben un paso de brillo. */
-.dark .bg-emerald-700 { background-color: #059669; }
-.dark .bg-rose-700 { background-color: #e11d48; }
-.dark .bg-amber-700 { background-color: #d97706; }
-.dark .bg-sky-700 { background-color: #0284c7; }
-.dark .bg-indigo-700 { background-color: #4f46e5; }
-.dark .bg-violet-700 { background-color: #7c3aed; }
-.dark .bg-teal-700 { background-color: #0d9488; }
-.dark .bg-purple-700 { background-color: #9333ea; }
-.dark :is(.bg-emerald-700, .bg-rose-700, .bg-amber-700, .bg-sky-700, .bg-indigo-700, .bg-violet-700, .bg-teal-700, .bg-purple-700):is(button, a):hover:not(:disabled) {
-  filter: brightness(1.12);
+  background-color: var(--color-slate-800);
+  color: var(--color-slate-100);
 }
 
 .dark .text-slate-900,
 .dark .text-slate-800,
 .dark .text-slate-700 {
-  color: #f8fafc;
+  color: var(--color-slate-100);
 }
 
 .dark .text-slate-500,
 .dark .text-slate-600 {
-  color: #94a3b8;
+  color: var(--color-slate-400);
 }
 
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #1e293b;
-  color: #f8fafc;
-  border-color: #334155;
+  background-color: var(--color-slate-800);
+  color: var(--color-slate-100);
+  border-color: var(--color-slate-600);
 }
 
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #64748b;
+  color: var(--color-slate-500);
 }
 
 .dark table th {
-  color: #94a3b8;
+  color: var(--color-slate-400);
 }
 
 .dark table tr {
-  border-color: #1e293b;
+  border-color: var(--color-slate-800);
 }
 
 .dark table tbody tr:hover {
-  background-color: rgba(30, 41, 59, 0.5);
+  background-color: color-mix(in oklab, var(--color-slate-800) 60%, transparent);
 }
 
 /* ============================================================
@@ -337,8 +323,11 @@ main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):no
   outline: none;
 }
 .dark main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
-  background-color: #1e293b;
-  border-color: #64748b;
+  background-color: var(--color-slate-800);
+  border-color: var(--color-slate-600);
+}
+.dark main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):hover {
+  border-color: var(--color-slate-500);
 }
 .dark main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):focus {
   border-color: #818cf8;
@@ -449,14 +438,201 @@ main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):no
    El color rota entre hermanas para que se diferencien.
    Las ventanas emergentes (clase max-w-*) quedan blancas.
    ============================================================ */
-html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"]) {
+html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"], .surface-neutral) {
   --card: 79 70 229;
   background-color: rgb(var(--card) / 0.12);
   border: 1px solid rgb(var(--card) / 0.22);
   box-shadow: none;
 }
-html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"]):nth-child(6n + 2) { --card: 5 150 105; }
-html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"]):nth-child(6n + 3) { --card: 217 119 6; }
-html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"]):nth-child(6n + 4) { --card: 2 132 199; }
-html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"]):nth-child(6n + 5) { --card: 225 29 72; }
-html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"]):nth-child(6n + 6) { --card: 124 58 237; }
+html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"], .surface-neutral):nth-child(6n + 2) { --card: 5 150 105; }
+html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"], .surface-neutral):nth-child(6n + 3) { --card: 217 119 6; }
+html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"], .surface-neutral):nth-child(6n + 4) { --card: 2 132 199; }
+html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"], .surface-neutral):nth-child(6n + 5) { --card: 225 29 72; }
+html:not(.dark) main :is(div, section, article, aside, form, header, ul).bg-white:is(.rounded-xl, .rounded-2xl, .rounded-3xl):not([class*="max-w-"], .surface-neutral):nth-child(6n + 6) { --card: 124 58 237; }
+
+/* ============================================================
+   TEMA OSCURO CALMADO
+   Una sola estrategia para todo el sistema (antes eran parches):
+   1. Neutros en capas con un gris azulado suave, no negro puro:
+        950 fondo · 900 tarjetas · 800 campos · 700 bordes.
+      Se redefine la escala "slate" SOLO en modo oscuro, así todas
+      las clases dark:bg-slate-* / dark:text-slate-* existentes
+      adoptan la paleta nueva sin tocar cada módulo.
+   2. Texto principal blanco suavizado (no #fff) para no cansar.
+   3. Bloques de color (encabezados, tarjetas de totales, etiquetas)
+      pasan de color sólido saturado a un TINTE sobre la superficie.
+      Los botones conservan su color sólido para seguir destacando.
+   4. Sin brillos de neón al pasar el mouse.
+   5. Bordes de color atenuados.
+   ============================================================ */
+.dark {
+  color-scheme: dark;
+  --color-slate-950: #0e1420;
+  --color-slate-900: #151c2a;
+  --color-slate-800: #1c2536;
+  --color-slate-700: #2a3447;
+  --color-slate-600: #3a465c;
+  --color-slate-500: #6b778d;
+  --color-slate-400: #a3adbd;
+  --color-slate-300: #c3cad6;
+  --color-slate-200: #d6dce5;
+  --color-slate-100: #e3e8ef;
+  --color-slate-50: #eef1f5;
+  --color-gray-950: #0e1420;
+  --color-gray-900: #151c2a;
+  --color-gray-800: #1c2536;
+  --color-gray-700: #2a3447;
+}
+.dark .app-canvas {
+  background-color: var(--color-slate-950);
+}
+.dark .text-white:not(:is(button, a, button *, a *)) {
+  color: var(--color-slate-100);
+}
+
+/* 3. Bloques de color: tinte en vez de sólido (solo elementos que no son botones) */
+.dark .bg-emerald-700 { --tone: var(--color-emerald-500); }
+.dark .bg-rose-700 { --tone: var(--color-rose-500); }
+.dark .bg-amber-700 { --tone: var(--color-amber-500); }
+.dark .bg-sky-700 { --tone: var(--color-sky-500); }
+.dark .bg-indigo-700 { --tone: var(--color-indigo-500); }
+.dark .bg-violet-700 { --tone: var(--color-violet-500); }
+.dark .bg-teal-700 { --tone: var(--color-teal-500); }
+.dark .bg-purple-700 { --tone: var(--color-purple-500); }
+.dark .bg-cyan-700 { --tone: var(--color-cyan-500); }
+.dark .bg-orange-700 { --tone: var(--color-orange-500); }
+.dark .bg-red-700 { --tone: var(--color-red-500); }
+.dark .bg-green-700 { --tone: var(--color-green-500); }
+.dark .bg-blue-700 { --tone: var(--color-blue-500); }
+.dark .bg-fuchsia-700 { --tone: var(--color-fuchsia-500); }
+.dark .bg-pink-700 { --tone: var(--color-pink-500); }
+.dark .bg-yellow-700 { --tone: var(--color-yellow-500); }
+.dark .bg-lime-700 { --tone: var(--color-lime-500); }
+.dark :is(.bg-emerald-700, .bg-rose-700, .bg-amber-700, .bg-sky-700, .bg-indigo-700, .bg-violet-700, .bg-teal-700, .bg-purple-700, .bg-cyan-700, .bg-orange-700, .bg-red-700, .bg-green-700, .bg-blue-700, .bg-fuchsia-700, .bg-pink-700, .bg-yellow-700, .bg-lime-700):not(:is(button, a, [role="button"])) {
+  background-color: color-mix(in oklab, var(--tone) 18%, var(--color-slate-900));
+}
+.dark span:is(.bg-emerald-700, .bg-rose-700, .bg-amber-700, .bg-sky-700, .bg-indigo-700, .bg-violet-700, .bg-teal-700, .bg-purple-700, .bg-cyan-700, .bg-orange-700, .bg-red-700, .bg-green-700, .bg-blue-700, .bg-fuchsia-700, .bg-pink-700, .bg-yellow-700, .bg-lime-700):not(:is(button *, a *)) {
+  background-color: color-mix(in oklab, var(--tone) 32%, var(--color-slate-900));
+}
+.dark .head-solid {
+  border-bottom: 1px solid color-mix(in oklab, var(--tone, var(--color-slate-500)) 30%, transparent);
+}
+.dark .head-icon,
+.dark .head-solid .head-icon {
+  background-color: color-mix(in oklab, var(--tone, var(--color-slate-500)) 28%, transparent) !important;
+  color: color-mix(in oklab, var(--tone, var(--color-slate-300)) 55%, white);
+  box-shadow: none;
+}
+.dark .head-solid .head-icon {
+  --tone: inherit;
+}
+/* Botones de color: sólidos pero un poco más sobrios */
+.dark :is(.bg-emerald-700, .bg-rose-700, .bg-amber-700, .bg-sky-700, .bg-indigo-700, .bg-violet-700, .bg-teal-700, .bg-purple-700, .bg-cyan-700, .bg-orange-700, .bg-red-700, .bg-green-700, .bg-blue-700, .bg-fuchsia-700, .bg-pink-700, .bg-yellow-700, .bg-lime-700):is(button, a, [role="button"]) {
+  background-color: color-mix(in oklab, var(--tone) 78%, var(--color-slate-900));
+}
+
+/* Botones principales (-600): mismo color, menos saturado sobre fondo oscuro */
+.dark .bg-emerald-600 { --tone: var(--color-emerald-500); }
+.dark .bg-rose-600 { --tone: var(--color-rose-500); }
+.dark .bg-amber-600 { --tone: var(--color-amber-500); }
+.dark .bg-sky-600 { --tone: var(--color-sky-500); }
+.dark .bg-indigo-600 { --tone: var(--color-indigo-500); }
+.dark .bg-violet-600 { --tone: var(--color-violet-500); }
+.dark .bg-teal-600 { --tone: var(--color-teal-500); }
+.dark .bg-purple-600 { --tone: var(--color-purple-500); }
+.dark .bg-cyan-600 { --tone: var(--color-cyan-500); }
+.dark .bg-orange-600 { --tone: var(--color-orange-500); }
+.dark .bg-red-600 { --tone: var(--color-red-500); }
+.dark .bg-green-600 { --tone: var(--color-green-500); }
+.dark .bg-blue-600 { --tone: var(--color-blue-500); }
+.dark .bg-fuchsia-600 { --tone: var(--color-fuchsia-500); }
+.dark .bg-pink-600 { --tone: var(--color-pink-500); }
+.dark .bg-yellow-600 { --tone: var(--color-yellow-500); }
+.dark .bg-lime-600 { --tone: var(--color-lime-500); }
+.dark :is(.bg-emerald-600, .bg-rose-600, .bg-amber-600, .bg-sky-600, .bg-indigo-600, .bg-violet-600, .bg-teal-600, .bg-purple-600, .bg-cyan-600, .bg-orange-600, .bg-red-600, .bg-green-600, .bg-blue-600, .bg-fuchsia-600, .bg-pink-600, .bg-yellow-600, .bg-lime-600):is(button, a, [role="button"]) {
+  background-color: color-mix(in oklab, var(--tone) 72%, var(--color-slate-800));
+}
+
+/* Tarjetas de totales (StatCard): teñidas aunque sean clicables */
+.dark .stat-card.bg-emerald-600 { --tone: var(--color-emerald-500); }
+.dark .stat-card.bg-emerald-700 { --tone: var(--color-emerald-500); }
+.dark .stat-card.bg-emerald-800 { --tone: var(--color-emerald-500); }
+.dark .stat-card.bg-rose-600 { --tone: var(--color-rose-500); }
+.dark .stat-card.bg-rose-700 { --tone: var(--color-rose-500); }
+.dark .stat-card.bg-rose-800 { --tone: var(--color-rose-500); }
+.dark .stat-card.bg-amber-600 { --tone: var(--color-amber-500); }
+.dark .stat-card.bg-amber-700 { --tone: var(--color-amber-500); }
+.dark .stat-card.bg-amber-800 { --tone: var(--color-amber-500); }
+.dark .stat-card.bg-sky-600 { --tone: var(--color-sky-500); }
+.dark .stat-card.bg-sky-700 { --tone: var(--color-sky-500); }
+.dark .stat-card.bg-sky-800 { --tone: var(--color-sky-500); }
+.dark .stat-card.bg-indigo-600 { --tone: var(--color-indigo-500); }
+.dark .stat-card.bg-indigo-700 { --tone: var(--color-indigo-500); }
+.dark .stat-card.bg-indigo-800 { --tone: var(--color-indigo-500); }
+.dark .stat-card.bg-violet-600 { --tone: var(--color-violet-500); }
+.dark .stat-card.bg-violet-700 { --tone: var(--color-violet-500); }
+.dark .stat-card.bg-violet-800 { --tone: var(--color-violet-500); }
+.dark .stat-card.bg-teal-600 { --tone: var(--color-teal-500); }
+.dark .stat-card.bg-teal-700 { --tone: var(--color-teal-500); }
+.dark .stat-card.bg-teal-800 { --tone: var(--color-teal-500); }
+.dark .stat-card.bg-purple-600 { --tone: var(--color-purple-500); }
+.dark .stat-card.bg-purple-700 { --tone: var(--color-purple-500); }
+.dark .stat-card.bg-purple-800 { --tone: var(--color-purple-500); }
+.dark .stat-card.bg-slate-600 { --tone: var(--color-slate-500); }
+.dark .stat-card.bg-slate-700 { --tone: var(--color-slate-500); }
+.dark .stat-card.bg-slate-800 { --tone: var(--color-slate-500); }
+.dark .stat-card:is(.bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-sky-600, .bg-sky-700, .bg-sky-800, .bg-indigo-600, .bg-indigo-700, .bg-indigo-800, .bg-violet-600, .bg-violet-700, .bg-violet-800, .bg-teal-600, .bg-teal-700, .bg-teal-800, .bg-purple-600, .bg-purple-700, .bg-purple-800, .bg-slate-600, .bg-slate-700, .bg-slate-800) {
+  background-color: color-mix(in oklab, var(--tone) 20%, var(--color-slate-900));
+  border: 1px solid color-mix(in oklab, var(--tone) 35%, var(--color-slate-700));
+  filter: none;
+}
+.dark .stat-card:is(.bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-sky-600, .bg-sky-700, .bg-sky-800, .bg-indigo-600, .bg-indigo-700, .bg-indigo-800, .bg-violet-600, .bg-violet-700, .bg-violet-800, .bg-teal-600, .bg-teal-700, .bg-teal-800, .bg-purple-600, .bg-purple-700, .bg-purple-800, .bg-slate-600, .bg-slate-700, .bg-slate-800):is(button):hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--tone) 28%, var(--color-slate-900));
+}
+
+/* 4. Sin neón en modo oscuro: solo un leve aclarado */
+.dark :is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-emerald-900, .bg-teal-500, .bg-teal-600, .bg-teal-700, .bg-teal-800, .bg-teal-900, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-rose-900, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-amber-900, .bg-indigo-500, .bg-indigo-600, .bg-indigo-700, .bg-indigo-800, .bg-indigo-900, .bg-slate-500, .bg-slate-600, .bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .bg-violet-900, .bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-sky-800, .bg-sky-900):hover,
+.dark button:is(.bg-white, .bg-slate-800, .bg-slate-900):hover {
+  box-shadow: none !important;
+}
+.dark :is(button, a):is(.bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-emerald-900, .bg-teal-500, .bg-teal-600, .bg-teal-700, .bg-teal-800, .bg-teal-900, .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-rose-800, .bg-rose-900, .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-amber-800, .bg-amber-900, .bg-indigo-500, .bg-indigo-600, .bg-indigo-700, .bg-indigo-800, .bg-indigo-900, .bg-slate-500, .bg-slate-600, .bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-violet-500, .bg-violet-600, .bg-violet-700, .bg-violet-800, .bg-violet-900, .bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-sky-800, .bg-sky-900):hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* 5. Bordes de color atenuados */
+.dark [class*="dark:border-emerald-"] { --edge: var(--color-emerald-500); }
+.dark [class*="dark:border-rose-"] { --edge: var(--color-rose-500); }
+.dark [class*="dark:border-amber-"] { --edge: var(--color-amber-500); }
+.dark [class*="dark:border-sky-"] { --edge: var(--color-sky-500); }
+.dark [class*="dark:border-indigo-"] { --edge: var(--color-indigo-500); }
+.dark [class*="dark:border-violet-"] { --edge: var(--color-violet-500); }
+.dark [class*="dark:border-teal-"] { --edge: var(--color-teal-500); }
+.dark [class*="dark:border-purple-"] { --edge: var(--color-purple-500); }
+.dark [class*="dark:border-cyan-"] { --edge: var(--color-cyan-500); }
+.dark [class*="dark:border-orange-"] { --edge: var(--color-orange-500); }
+.dark [class*="dark:border-red-"] { --edge: var(--color-red-500); }
+.dark [class*="dark:border-green-"] { --edge: var(--color-green-500); }
+.dark [class*="dark:border-blue-"] { --edge: var(--color-blue-500); }
+.dark [class*="dark:border-fuchsia-"] { --edge: var(--color-fuchsia-500); }
+.dark [class*="dark:border-pink-"] { --edge: var(--color-pink-500); }
+.dark [class*="dark:border-yellow-"] { --edge: var(--color-yellow-500); }
+.dark [class*="dark:border-lime-"] { --edge: var(--color-lime-500); }
+.dark [class*="dark:border-emerald-"],
+.dark [class*="dark:border-rose-"],
+.dark [class*="dark:border-amber-"],
+.dark [class*="dark:border-sky-"],
+.dark [class*="dark:border-indigo-"],
+.dark [class*="dark:border-violet-"],
+.dark [class*="dark:border-teal-"],
+.dark [class*="dark:border-purple-"],
+.dark [class*="dark:border-cyan-"],
+.dark [class*="dark:border-orange-"],
+.dark [class*="dark:border-red-"],
+.dark [class*="dark:border-green-"],
+.dark [class*="dark:border-blue-"],
+.dark [class*="dark:border-fuchsia-"],
+.dark [class*="dark:border-pink-"],
+.dark [class*="dark:border-yellow-"],
+.dark [class*="dark:border-lime-"] {
+  border-color: color-mix(in oklab, var(--edge) 38%, var(--color-slate-700));
+}

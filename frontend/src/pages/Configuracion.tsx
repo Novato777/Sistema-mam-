@@ -9,7 +9,6 @@ import {
   Trash2,
   Edit3,
   Save,
-  ChevronDown,
   Sun,
   Moon,
   Check,
@@ -17,7 +16,10 @@ import {
   FileText,
   ScrollText,
   SlidersHorizontal,
-  Percent
+  Percent,
+  Layers,
+  X,
+  CheckCircle2
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useHotel } from '../context/HotelContext';
@@ -30,16 +32,9 @@ import {
   SecondaryBtn,
   PrimaryBtn,
   Modal,
-  Panel,
   EmptyText,
-  SECTION,
-  SECTION_HEAD,
-  SOLID,
-  flat,
-  HEAD_BTN,
   ModuleHeader
 } from '../components/ModuleUI';
-import type { Tone } from '../components/ModuleUI';
 
 /* =========================================================================
    TIPOS
@@ -80,7 +75,7 @@ interface RoomTypeItem {
   amenities: string;
 }
 
-type Tab = 'HOTEL' | 'HABITACIONES' | 'COBROS' | 'PANTALLA';
+type Tab = 'HOTEL' | 'HABITACIONES' | 'COBROS' | 'MAS';
 
 const EMPTY_HOTEL = {
   name: '',
@@ -228,6 +223,29 @@ export default function Configuracion() {
   }, [activeHotelId]);
 
   const hotelChanged = JSON.stringify(hotelForm) !== JSON.stringify(savedHotel);
+  const rulesCount = [hotelForm.accommodation_policy, hotelForm.cancellation_policy, hotelForm.reservation_policy].filter(
+    (v) => v.trim() !== ''
+  ).length;
+
+  // Primeros pasos: se muestran mientras al hotel le falte lo básico para operar.
+  const setupSteps = [
+    {
+      label: 'Escribe el celular y la dirección',
+      done: Boolean(savedHotel.phone.trim() && savedHotel.address.trim()),
+      go: () => document.querySelector<HTMLInputElement>('input[inputmode="tel"]')?.focus()
+    },
+    {
+      label: 'Crea tus tipos de habitación y precios',
+      done: roomTypes.length > 0,
+      go: () => setActiveTab('HABITACIONES')
+    },
+    {
+      label: 'Revisa tus formas de pago',
+      done: paymentMethods.length > 0,
+      go: () => setActiveTab('COBROS')
+    }
+  ];
+  const setupPending = canEdit && setupSteps.some((st) => !st.done);
   const setH = (k: keyof typeof EMPTY_HOTEL, v: string) => setHotelForm((f) => ({ ...f, [k]: v }));
 
   /* -------------------- Mi hotel -------------------- */
@@ -329,8 +347,7 @@ export default function Configuracion() {
       await loadConfig();
     }, 'No se pudo cambiar.');
 
-  const addDept = (e: React.FormEvent) => {
-    e.preventDefault();
+  const addDept = () => {
     const name = deptName.trim();
     if (!name) return;
     run(async () => {
@@ -379,7 +396,7 @@ export default function Configuracion() {
   ======================================================================= */
 
   return (
-    <div className="space-y-4 sm:space-y-5 pb-24">
+    <div className="space-y-5">
       <ModuleHeader
         icon={<Settings className="w-5 h-5" />}
         iconColor="bg-slate-800"
@@ -394,7 +411,7 @@ export default function Configuracion() {
           { id: 'HOTEL', label: 'Mi hotel', short: 'Hotel', icon: <Building2 className="w-5 h-5 shrink-0" /> },
           { id: 'HABITACIONES', label: 'Habitaciones', short: 'Habitac.', icon: <BedDouble className="w-5 h-5 shrink-0" /> },
           { id: 'COBROS', label: 'Cobros', short: 'Cobros', icon: <CreditCard className="w-5 h-5 shrink-0" /> },
-          { id: 'PANTALLA', label: 'Pantalla', short: 'Pantalla', icon: <Monitor className="w-5 h-5 shrink-0" /> }
+          { id: 'MAS', label: 'Más opciones', short: 'Más', icon: <SlidersHorizontal className="w-5 h-5 shrink-0" /> }
         ]}
         active={activeTab}
         onChange={setActiveTab}
@@ -408,9 +425,9 @@ export default function Configuracion() {
 
       {/* Selector de hotel solo si administra más de uno */}
       {hotels.length > 1 && (
-        <div className={`p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 ${flat('sky', true)} rounded-2xl`}>
-          <span className="text-sm font-bold text-slate-800 dark:text-slate-100 shrink-0 inline-flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-sky-700 dark:text-sky-300 shrink-0" />
+        <div className={`${CARD} p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3`}>
+          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 shrink-0 inline-flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0" />
             Estás configurando:
           </span>
           <select
@@ -428,15 +445,53 @@ export default function Configuracion() {
       )}
 
       {loading ? (
-        <p className={`p-10 text-center text-sm font-semibold text-slate-500 ${SECTION('indigo')}`}>Cargando…</p>
+        <p className={`${CARD} p-10 text-center text-sm font-semibold text-slate-500`}>Cargando…</p>
       ) : (
         <>
           {/* =================================================================
               PESTAÑA 1: MI HOTEL
           ================================================================= */}
           {activeTab === 'HOTEL' && (
-            <form onSubmit={saveHotel} className="space-y-4">
-              <Panel accent="indigo" icon={<Building2 className="w-5 h-5 shrink-0" />} title="Datos del hotel" subtitle="Así aparece en recibos y reportes">
+            <form onSubmit={saveHotel} className="space-y-6">
+              {/* Primeros pasos: guía para un hotel recién creado (vacío) */}
+              {setupPending && (
+                <section className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-500/10 p-4 sm:p-5 space-y-3">
+                  <div>
+                    <h2 className="text-base font-black text-slate-900 dark:text-white">Primeros pasos</h2>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                      Tu hotel empieza vacío. Completa esto y quedará listo para operar.
+                    </p>
+                  </div>
+                  <ol className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    {setupSteps.map((st, i) => (
+                      <li key={st.label}>
+                        <button
+                          type="button"
+                          onClick={st.go}
+                          className="w-full h-full min-h-14 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center gap-3 text-left cursor-pointer"
+                        >
+                          {st.done ? (
+                            <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          ) : (
+                            <span className="w-6 h-6 rounded-full border-2 border-slate-300 dark:border-slate-600 text-xs font-black text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                              {i + 1}
+                            </span>
+                          )}
+                          <span className={`text-sm font-bold leading-snug ${st.done ? 'text-slate-500 dark:text-slate-400 line-through' : 'text-slate-800 dark:text-slate-100'}`}>
+                            {st.label}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
+              <SettingsSection
+                icon={<Building2 className="w-4 h-4" />}
+                title="Datos del hotel"
+                description="Así aparece en recibos, reportes y mensajes a los huéspedes."
+              >
                 <Field label="Nombre del hotel">
                   <input required value={hotelForm.name} onChange={(e) => setH('name', e.target.value)} className={INPUT} />
                 </Field>
@@ -454,180 +509,133 @@ export default function Configuracion() {
                     <input value={hotelForm.city} onChange={(e) => setH('city', e.target.value)} className={INPUT} />
                   </Field>
                 </div>
-              </Panel>
+              </SettingsSection>
 
-              <Panel accent="amber" icon={<Clock className="w-5 h-5 shrink-0" />} title="Horarios" subtitle="A qué hora pueden entrar y hasta qué hora deben salir los huéspedes">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <SettingsSection
+                icon={<Clock className="w-4 h-4" />}
+                title="Horarios"
+                description="A qué hora pueden entrar y hasta qué hora deben salir los huéspedes."
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <TimePicker
-                    label="🔑 Hora de entrada"
+                    label="Hora de entrada"
                     value={hotelForm.check_in_time}
                     options={CHECKIN_TIMES}
                     onChange={(v) => setH('check_in_time', v)}
                   />
                   <TimePicker
-                    label="🚪 Hora de salida"
+                    label="Hora de salida"
                     value={hotelForm.check_out_time}
                     options={CHECKOUT_TIMES}
                     onChange={(v) => setH('check_out_time', v)}
                   />
                 </div>
-              </Panel>
+              </SettingsSection>
 
-              <Collapsible
-                t="sky"
-                icon={<FileText className="w-5 h-5 shrink-0" />}
-                title="Datos para facturas (opcional)"
-                hint="NIT, razón social y régimen"
-                open={openInvoice}
-                onToggle={() => setOpenInvoice((v) => !v)}
+              <SettingsSection
+                icon={<FileText className="w-4 h-4" />}
+                title="Datos para facturas"
+                badge="Opcional"
+                description="NIT, razón social, régimen y registros de turismo."
               >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field label="Razón social">
-                    <input value={hotelForm.legal_name} onChange={(e) => setH('legal_name', e.target.value)} className={INPUT} />
-                  </Field>
-                  <Field label="NIT">
-                    <input value={hotelForm.tax_id} onChange={(e) => setH('tax_id', e.target.value)} className={INPUT} />
-                  </Field>
-                  <Field label="Régimen">
-                    <select value={hotelForm.tax_regime} onChange={(e) => setH('tax_regime', e.target.value)} className={INPUT}>
-                      <option value="">No sé / No aplica</option>
-                      {hotelForm.tax_regime &&
-                        !['Responsable de IVA', 'No responsable de IVA', 'Régimen Simple'].includes(hotelForm.tax_regime) && (
-                          <option value={hotelForm.tax_regime}>{hotelForm.tax_regime}</option>
-                        )}
-                      <option value="Responsable de IVA">Responsable de IVA</option>
-                      <option value="No responsable de IVA">No responsable de IVA</option>
-                      <option value="Régimen Simple">Régimen Simple</option>
-                    </select>
-                  </Field>
-                  <Field label="Página web">
-                    <input value={hotelForm.website} onChange={(e) => setH('website', e.target.value)} className={INPUT} />
-                  </Field>
-                  <Field label="RNT (Registro Nacional de Turismo)">
-                    <input value={hotelForm.tra_code} onChange={(e) => setH('tra_code', e.target.value)} className={INPUT} />
-                  </Field>
-                  <Field label="Código SIRE (Migración)">
-                    <input value={hotelForm.sire_code} onChange={(e) => setH('sire_code', e.target.value)} className={INPUT} />
-                  </Field>
-                </div>
-              </Collapsible>
-
-              <Collapsible
-                t="violet"
-                icon={<ScrollText className="w-5 h-5 shrink-0" />}
-                title="Reglas del hotel (opcional)"
-                hint="Normas, cancelaciones y reservas"
-                open={openRules}
-                onToggle={() => setOpenRules((v) => !v)}
-              >
-                <Field label="Normas de la estadía">
-                  <textarea
-                    rows={3}
-                    value={hotelForm.accommodation_policy}
-                    onChange={(e) => setH('accommodation_policy', e.target.value)}
-                    placeholder="Ej: No se permiten mascotas. Silencio después de las 10 p. m."
-                    className={`${INPUT} h-auto py-3`}
-                  />
-                </Field>
-                <Field label="Si cancelan">
-                  <textarea
-                    rows={2}
-                    value={hotelForm.cancellation_policy}
-                    onChange={(e) => setH('cancellation_policy', e.target.value)}
-                    placeholder="Ej: Cancelando con 24 horas no se cobra."
-                    className={`${INPUT} h-auto py-3`}
-                  />
-                </Field>
-                <Field label="Para reservar">
-                  <textarea
-                    rows={2}
-                    value={hotelForm.reservation_policy}
-                    onChange={(e) => setH('reservation_policy', e.target.value)}
-                    placeholder="Ej: Se aparta con el 50% del valor."
-                    className={`${INPUT} h-auto py-3`}
-                  />
-                </Field>
-              </Collapsible>
-
-              <Collapsible
-                t="slate"
-                icon={<SlidersHorizontal className="w-5 h-5 shrink-0" />}
-                title="Avanzado"
-                hint="Áreas del hotel y otros hoteles"
-                open={openAdvanced}
-                onToggle={() => setOpenAdvanced((v) => !v)}
-              >
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Áreas del hotel</p>
-                  {departments.length === 0 ? (
-                    <EmptyText>No hay áreas.</EmptyText>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {departments.map((d) => (
-                        <span
-                          key={d.id}
-                          className="inline-flex items-center gap-1 h-10 pl-3.5 pr-1 rounded-full bg-white/95 dark:bg-slate-900 border-2 border-slate-400 dark:border-slate-500 text-sm font-bold text-slate-800 dark:text-slate-100"
-                        >
-                          {d.name}
-                          {canEdit && (
-                            <button
-                              type="button"
-                              aria-label={`Quitar ${d.name}`}
-                              onClick={() => askDelete(d.name, `${hotelBase}/departments/${d.id}`)}
-                              className="w-8 h-8 rounded-full text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 flex items-center justify-center cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                {openInvoice ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field label="Razón social">
+                      <input value={hotelForm.legal_name} onChange={(e) => setH('legal_name', e.target.value)} className={INPUT} />
+                    </Field>
+                    <Field label="NIT">
+                      <input value={hotelForm.tax_id} onChange={(e) => setH('tax_id', e.target.value)} className={INPUT} />
+                    </Field>
+                    <Field label="Régimen">
+                      <select value={hotelForm.tax_regime} onChange={(e) => setH('tax_regime', e.target.value)} className={INPUT}>
+                        <option value="">No sé / No aplica</option>
+                        {hotelForm.tax_regime &&
+                          !['Responsable de IVA', 'No responsable de IVA', 'Régimen Simple'].includes(hotelForm.tax_regime) && (
+                            <option value={hotelForm.tax_regime}>{hotelForm.tax_regime}</option>
                           )}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {canEdit && (
-                    <div className="flex gap-2">
-                      <input
-                        value={deptName}
-                        onChange={(e) => setDeptName(e.target.value)}
-                        placeholder="Nueva área, ej: Piscina"
-                        className={`${INPUT} flex-1`}
-                      />
-                      <button
-                        type="button"
-                        onClick={addDept}
-                        className="h-12 px-4 rounded-xl bg-slate-700 hover:bg-slate-800 border-2 border-slate-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Agregar
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => setNewHotelOpen(true)}
-                    className="w-full h-12 rounded-xl bg-white/95 dark:bg-slate-900 border-2 border-dashed border-slate-400 dark:border-slate-500 text-sm font-bold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 cursor-pointer hover:border-slate-600"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Tengo otro hotel / sede
-                  </button>
+                        <option value="Responsable de IVA">Responsable de IVA</option>
+                        <option value="No responsable de IVA">No responsable de IVA</option>
+                        <option value="Régimen Simple">Régimen Simple</option>
+                      </select>
+                    </Field>
+                    <Field label="Página web">
+                      <input value={hotelForm.website} onChange={(e) => setH('website', e.target.value)} className={INPUT} />
+                    </Field>
+                    <Field label="RNT (Registro Nacional de Turismo)">
+                      <input value={hotelForm.tra_code} onChange={(e) => setH('tra_code', e.target.value)} className={INPUT} />
+                    </Field>
+                    <Field label="Código SIRE (Migración)">
+                      <input value={hotelForm.sire_code} onChange={(e) => setH('sire_code', e.target.value)} className={INPUT} />
+                    </Field>
+                  </div>
+                ) : (
+                  <FoldedSummary
+                    text={hotelForm.tax_id ? `NIT ${hotelForm.tax_id}${hotelForm.legal_name ? ` · ${hotelForm.legal_name}` : ''}` : 'Sin completar'}
+                    action={hotelForm.tax_id ? 'Ver y cambiar' : 'Completar'}
+                    onOpen={() => setOpenInvoice(true)}
+                  />
                 )}
-              </Collapsible>
+              </SettingsSection>
 
-              {/* Botón fijo abajo, solo cuando hay cambios */}
+              <SettingsSection
+                icon={<ScrollText className="w-4 h-4" />}
+                title="Reglas del hotel"
+                badge="Opcional"
+                description="Normas de la estadía, cancelaciones y cómo se reserva."
+              >
+                {openRules ? (
+                  <>
+                    <Field label="Normas de la estadía">
+                      <textarea
+                        rows={3}
+                        value={hotelForm.accommodation_policy}
+                        onChange={(e) => setH('accommodation_policy', e.target.value)}
+                        placeholder="Ej: No se permiten mascotas. Silencio después de las 10 p. m."
+                        className={`${INPUT} h-auto py-3`}
+                      />
+                    </Field>
+                    <Field label="Si cancelan">
+                      <textarea
+                        rows={2}
+                        value={hotelForm.cancellation_policy}
+                        onChange={(e) => setH('cancellation_policy', e.target.value)}
+                        placeholder="Ej: Cancelando con 24 horas no se cobra."
+                        className={`${INPUT} h-auto py-3`}
+                      />
+                    </Field>
+                    <Field label="Para reservar">
+                      <textarea
+                        rows={2}
+                        value={hotelForm.reservation_policy}
+                        onChange={(e) => setH('reservation_policy', e.target.value)}
+                        placeholder="Ej: Se aparta con el 50% del valor."
+                        className={`${INPUT} h-auto py-3`}
+                      />
+                    </Field>
+                  </>
+                ) : (
+                  <FoldedSummary
+                    text={rulesCount > 0 ? `${rulesCount} de 3 reglas escritas` : 'Sin reglas escritas'}
+                    action={rulesCount > 0 ? 'Ver y cambiar' : 'Escribir reglas'}
+                    onOpen={() => setOpenRules(true)}
+                  />
+                )}
+              </SettingsSection>
+
+              {/* Barra de guardar: pegada abajo mientras haya cambios, por encima del menú del celular */}
               {canEdit && hotelChanged && (
-                <div className="fixed bottom-4 left-4 right-4 md:left-[calc(17rem+2rem)] z-30 flex gap-2 max-w-3xl md:mx-auto">
+                <div className="sticky z-30 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] lg:bottom-4 flex gap-2 p-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-lg">
                   <button
                     type="button"
                     onClick={() => setHotelForm(savedHotel)}
-                    className="h-14 px-5 rounded-2xl bg-white/95 dark:bg-slate-900 border-2 border-slate-400 dark:border-slate-500 text-slate-800 dark:text-slate-100 text-sm font-bold shadow-lg cursor-pointer"
+                    className="h-12 px-4 sm:px-5 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-slate-700 dark:text-slate-200 text-sm font-bold cursor-pointer"
                   >
                     Deshacer
                   </button>
                   <button
                     type="submit"
                     disabled={busy}
-                    className="flex-1 h-14 rounded-2xl bg-emerald-700 hover:bg-emerald-800 border-2 border-emerald-800 text-white text-base font-black inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-60"
+                    className="flex-1 h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     <Save className="w-5 h-5" />
                     {busy ? 'Guardando…' : 'Guardar cambios'}
@@ -641,49 +649,51 @@ export default function Configuracion() {
               PESTAÑA 2: HABITACIONES Y PRECIOS
           ================================================================= */}
           {activeTab === 'HABITACIONES' && (
-            <Panel
-              accent="emerald"
-              icon={<BedDouble className="w-5 h-5 shrink-0" />}
+            <SettingsSection
+              icon={<BedDouble className="w-4 h-4" />}
               title="Tipos de habitación y precios"
-              subtitle="Ej: “Sencilla”, “Doble”, “Familiar”. El precio es el que se sugiere al hacer el check-in."
-              actions={
-                canEdit && (
-                  <AddBtn color={SOLID.emerald} onClick={() => openRoom(null)}>
-                    Agregar tipo
-                  </AddBtn>
+              description="Ej: “Sencilla”, “Doble”, “Familiar”. El precio se sugiere al registrar la llegada."
+              action={
+                canEdit &&
+                roomTypes.length > 0 && (
+                  <AddBtn onClick={() => openRoom(null)}>Agregar tipo</AddBtn>
                 )
               }
             >
               {roomTypes.length === 0 ? (
-                <EmptyText>Aún no hay tipos de habitación.</EmptyText>
+                <EmptyCta
+                  icon={<BedDouble className="w-8 h-8" />}
+                  title="Aún no tienes tipos de habitación"
+                  text="Crea al menos uno con su precio por noche para empezar a registrar huéspedes."
+                  action={canEdit ? 'Agregar el primero' : undefined}
+                  onAction={() => openRoom(null)}
+                />
               ) : (
-                <ul className="list-scroll grid grid-cols-1 md:grid-cols-2 gap-3">
+                <ul className="-my-1 divide-y divide-slate-200 dark:divide-slate-700/70">
                   {roomTypes.map((rt) => (
-                    <li key={rt.id} className={`rounded-2xl p-4 space-y-3 ${flat('emerald', true)}`}>
-                      <div className="flex items-start gap-3">
-                        <span className="w-11 h-11 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                          <BedDouble className="w-5 h-5" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-base font-black text-slate-900 dark:text-white truncate">{rt.name}</p>
-                          <p className="text-sm text-slate-600 dark:text-slate-300 truncate">
-                            {rt.bed_config} · hasta {rt.capacity} persona{Number(rt.capacity) === 1 ? '' : 's'}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-lg font-black text-slate-900 dark:text-white">{formatCOP(rt.base_price)}</p>
-                          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">por noche</p>
-                        </div>
+                    <li key={rt.id} className="py-3 flex flex-wrap sm:flex-nowrap items-center gap-3">
+                      <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                        <BedDouble className="w-5 h-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">{rt.name}</p>
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                          {rt.bed_config} · hasta {rt.capacity} persona{Number(rt.capacity) === 1 ? '' : 's'}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-base font-black text-slate-900 dark:text-white tabular-nums">{formatCOP(rt.base_price)}</p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">por noche</p>
                       </div>
                       {canEdit && (
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="flex gap-1.5 w-full sm:w-auto justify-end shrink-0">
                           <ActionBtn onClick={() => openRoom(rt)}>
                             <Edit3 className="w-4 h-4" />
                             Cambiar
                           </ActionBtn>
                           <ActionBtn danger onClick={() => askDelete(rt.name, `${hotelBase}/room-types/${rt.id}`)}>
                             <Trash2 className="w-4 h-4" />
-                            Eliminar
+                            <span className="sr-only sm:not-sr-only">Eliminar</span>
                           </ActionBtn>
                         </div>
                       )}
@@ -691,23 +701,21 @@ export default function Configuracion() {
                   ))}
                 </ul>
               )}
-            </Panel>
+            </SettingsSection>
           )}
 
           {/* =================================================================
               PESTAÑA 3: COBROS (formas de pago + impuestos)
           ================================================================= */}
           {activeTab === 'COBROS' && (
-            <div className="space-y-4">
-              <Panel
-                accent="sky"
-                title="¿Cómo te pueden pagar?"
-                subtitle="Las formas de pago que aparecen al cobrar."
-                icon={<CreditCard className="w-5 h-5 shrink-0" />}
-                actions={
+            <div className="space-y-6">
+              <SettingsSection
+                icon={<CreditCard className="w-4 h-4" />}
+                title="Formas de pago"
+                description="Las que aparecen al cobrar en Recepción, Caja y Servicios."
+                action={
                   canEdit && (
                     <AddBtn
-                      color={SOLID.sky}
                       onClick={() => {
                         setPmName('');
                         setPmOpen(true);
@@ -719,40 +727,45 @@ export default function Configuracion() {
                 }
               >
                 {paymentMethods.length === 0 ? (
-                  <EmptyText>No hay formas de pago.</EmptyText>
+                  <EmptyCta
+                    icon={<CreditCard className="w-8 h-8" />}
+                    title="No hay formas de pago"
+                    text="Agrega al menos “Efectivo” para poder cobrar."
+                  />
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {paymentMethods.map((pm) => (
                       <span
                         key={pm.id}
-                        className="inline-flex items-center gap-1 h-11 pl-4 pr-1 rounded-full bg-sky-100 dark:bg-sky-500/15 border-2 border-sky-400 dark:border-sky-500 text-sm font-bold text-slate-900 dark:text-white"
+                        className="inline-flex items-center gap-1 h-10 pl-3.5 pr-1 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-800 dark:text-slate-100"
                       >
                         {pm.name}
-                        {canEdit && (
+                        {canEdit ? (
                           <button
                             type="button"
                             aria-label={`Quitar ${pm.name}`}
+                            title={`Quitar ${pm.name}`}
                             onClick={() => askDelete(pm.name, `${hotelBase}/payment-methods/${pm.id}`)}
-                            className="w-8 h-8 rounded-full bg-white/95 dark:bg-slate-900 border border-rose-400 dark:border-rose-500 text-rose-700 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                            className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <X className="w-4 h-4" />
                           </button>
+                        ) : (
+                          <span className="w-2" />
                         )}
                       </span>
                     ))}
                   </div>
                 )}
-              </Panel>
+              </SettingsSection>
 
-              <Panel
-                accent="amber"
-                icon={<Percent className="w-5 h-5 shrink-0" />}
+              <SettingsSection
+                icon={<Percent className="w-4 h-4" />}
                 title="Impuestos"
-                subtitle="Si no cobras impuestos, déjalos apagados."
-                actions={
+                description="Si no cobras impuestos, déjalos apagados."
+                action={
                   canEdit && (
                     <AddBtn
-                      color={SOLID.amber}
                       onClick={() => {
                         setTaxForm({ name: '', percentage: '19', is_inclusive: true });
                         setTaxOpen(true);
@@ -764,24 +777,21 @@ export default function Configuracion() {
                 }
               >
                 {taxes.length === 0 ? (
-                  <EmptyText>No hay impuestos configurados.</EmptyText>
+                  <EmptyCta icon={<Percent className="w-8 h-8" />} title="No hay impuestos" text="Agrégalos solo si los cobras." />
                 ) : (
-                  <ul className="list-scroll space-y-2.5">
+                  <ul className="-my-1 divide-y divide-slate-200 dark:divide-slate-700/70">
                     {taxes.map((t) => (
-                      <li
-                        key={t.id}
-                        className={`rounded-2xl p-3 sm:p-4 flex flex-wrap items-center gap-3 ${flat(t.active ? 'amber' : 'slate', true)}`}
-                      >
-                        <div className="min-w-0 w-full sm:w-auto sm:flex-1">
-                          <p className="text-base font-bold leading-snug text-slate-900 dark:text-white break-words">
+                      <li key={t.id} className="py-3 flex flex-wrap sm:flex-nowrap items-center gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm sm:text-base font-bold leading-snug text-slate-900 dark:text-white break-words">
                             {t.name} · {Number(t.percentage)}%
                           </p>
-                          <p className="text-sm text-slate-600 dark:text-slate-300">
+                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                             {t.is_inclusive ? 'Ya va incluido en el precio' : 'Se suma al precio'}
                           </p>
                         </div>
-                        <span className="flex items-center gap-2 shrink-0 mr-auto sm:mr-0">
-                          <span className={`text-sm font-black ${t.active ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-500'}`}>
+                        <span className="flex items-center gap-2 shrink-0">
+                          <span className={`text-sm font-bold ${t.active ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}`}>
                             {t.active ? 'Se cobra' : 'Apagado'}
                           </span>
                           <Switch on={Boolean(t.active)} disabled={!canEdit || busy} onChange={() => toggleTax(t)} />
@@ -789,42 +799,126 @@ export default function Configuracion() {
                         {canEdit && (
                           <ActionBtn danger onClick={() => askDelete(t.name, `${hotelBase}/taxes/${t.id}`)}>
                             <Trash2 className="w-4 h-4" />
-                            Eliminar
+                            <span className="sr-only">Eliminar {t.name}</span>
                           </ActionBtn>
                         )}
                       </li>
                     ))}
                   </ul>
                 )}
-              </Panel>
+              </SettingsSection>
             </div>
           )}
 
           {/* =================================================================
-              PESTAÑA 4: PANTALLA
+              PESTAÑA 4: MÁS OPCIONES (apariencia, áreas y sedes)
           ================================================================= */}
-          {activeTab === 'PANTALLA' && (
-            <Panel accent="violet" icon={<Monitor className="w-5 h-5 shrink-0" />} title="¿Cómo quieres ver la pantalla?">
-              <div className="grid grid-cols-2 gap-3">
-                <ThemeCard
-                  on={theme === 'light'}
-                  onClick={() => setTheme('light')}
-                  icon={<Sun className="w-8 h-8" />}
-                  title="Clara"
-                  hint="Mejor de día"
-                  preview="bg-white border-slate-200"
-                />
-                <ThemeCard
-                  on={theme === 'dark'}
-                  onClick={() => setTheme('dark')}
-                  icon={<Moon className="w-8 h-8" />}
-                  title="Oscura"
-                  hint="Cansa menos de noche"
-                  preview="bg-slate-900 border-slate-700"
-                />
-              </div>
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Esto solo cambia en este computador o celular.</p>
-            </Panel>
+          {activeTab === 'MAS' && (
+            <div className="space-y-6">
+              <SettingsSection
+                icon={<Monitor className="w-4 h-4" />}
+                title="Apariencia"
+                description="Solo cambia en este computador o celular."
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <ThemeCard
+                    on={theme === 'light'}
+                    onClick={() => setTheme('light')}
+                    icon={<Sun className="w-7 h-7" />}
+                    title="Clara"
+                    hint="Mejor de día"
+                    preview="bg-white border-slate-200"
+                  />
+                  <ThemeCard
+                    on={theme === 'dark'}
+                    onClick={() => setTheme('dark')}
+                    icon={<Moon className="w-7 h-7" />}
+                    title="Oscura"
+                    hint="Cansa menos de noche"
+                    preview="bg-slate-900 border-slate-700"
+                  />
+                </div>
+              </SettingsSection>
+
+              <SettingsSection
+                icon={<Layers className="w-4 h-4" />}
+                title="Áreas del hotel"
+                description="Se usan para organizar inventario, mantenimiento y reportes."
+              >
+                {departments.length === 0 ? (
+                  <EmptyText>No hay áreas.</EmptyText>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {departments.map((d) => (
+                      <span
+                        key={d.id}
+                        className="inline-flex items-center gap-1 h-10 pl-3.5 pr-1 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-800 dark:text-slate-100"
+                      >
+                        {d.name}
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            aria-label={`Quitar ${d.name}`}
+                            title={`Quitar ${d.name}`}
+                            onClick={() => askDelete(d.name, `${hotelBase}/departments/${d.id}`)}
+                            className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <span className="w-2" />
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {canEdit && (
+                  <div className="flex gap-2">
+                    <input
+                      value={deptName}
+                      onChange={(e) => setDeptName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addDept();
+                        }
+                      }}
+                      placeholder="Nueva área, ej: Piscina"
+                      aria-label="Nombre de la nueva área"
+                      className={`${INPUT} flex-1`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => addDept()}
+                      className="h-12 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Agregar
+                    </button>
+                  </div>
+                )}
+              </SettingsSection>
+
+              {canEdit && (
+                <SettingsSection
+                  icon={<Building2 className="w-4 h-4" />}
+                  title="Otros hoteles o sedes"
+                  description="Cada sede tiene sus propias habitaciones, caja e inventario."
+                >
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {hotels.length === 1 ? 'Administras 1 hotel.' : `Administras ${hotels.length} hoteles.`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setNewHotelOpen(true)}
+                    className="w-full h-12 rounded-xl border border-dashed border-slate-400 dark:border-slate-600 bg-transparent text-sm font-bold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-2 cursor-pointer hover:border-slate-600 dark:hover:border-slate-400"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Agregar otro hotel / sede
+                  </button>
+                </SettingsSection>
+              )}
+            </div>
           )}
         </>
       )}
@@ -1074,6 +1168,106 @@ export default function Configuracion() {
    COMPONENTES PEQUEÑOS
 ========================================================================= */
 
+/** Superficie neutra de las tarjetas de ajustes. */
+const CARD = 'surface-neutral rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900';
+
+/**
+ * Sección de ajustes: en pantalla grande el título y la explicación van a la
+ * izquierda y los campos a la derecha; en celular, uno debajo del otro.
+ */
+function SettingsSection({
+  icon,
+  title,
+  description,
+  badge,
+  action,
+  children
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description?: string;
+  badge?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)] gap-3 lg:gap-8">
+      <div className="flex lg:flex-col items-start justify-between gap-3 lg:pt-1">
+        <div className="space-y-1 min-w-0">
+          <h2 className="flex flex-wrap items-center gap-2 text-base font-black text-slate-900 dark:text-white">
+            <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+              {icon}
+            </span>
+            {title}
+            {badge && (
+              <span className="text-[11px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                {badge}
+              </span>
+            )}
+          </h2>
+          {description && <p className="text-sm text-slate-600 dark:text-slate-400 leading-snug">{description}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+      <div className={`${CARD} p-4 sm:p-5 space-y-4 min-w-0`}>{children}</div>
+    </section>
+  );
+}
+
+/** Resumen de una sección opcional plegada, con botón para abrirla. */
+function FoldedSummary({ text, action, onOpen }: { text: string; action: string; onOpen: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 min-w-0 break-words">{text}</p>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent text-sm font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer hover:border-slate-400 dark:hover:border-slate-500"
+      >
+        <Edit3 className="w-4 h-4" />
+        {action}
+      </button>
+    </div>
+  );
+}
+
+/** Estado vacío con llamado a la acción (hotel recién creado). */
+function EmptyCta({
+  icon,
+  title,
+  text,
+  action,
+  onAction
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="py-6 text-center space-y-3">
+      <span className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
+        {icon}
+      </span>
+      <div className="space-y-1">
+        <p className="text-base font-black text-slate-900 dark:text-white">{title}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400 max-w-sm mx-auto">{text}</p>
+      </div>
+      {action && onAction && (
+        <button
+          type="button"
+          onClick={onAction}
+          className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function TimePicker({
   label,
   value,
@@ -1099,11 +1293,12 @@ function TimePicker({
           <button
             key={t}
             type="button"
+            aria-pressed={value === t}
             onClick={() => onChange(t)}
-            className={`h-12 rounded-xl border-2 text-sm font-bold cursor-pointer ${
+            className={`h-11 rounded-xl border text-sm font-bold cursor-pointer ${
               value === t
-                ? 'bg-slate-800 border-slate-800 text-white'
-                : 'bg-white/95 dark:bg-slate-900 border-slate-400 dark:border-slate-500 text-slate-800 dark:text-slate-100 hover:border-slate-600'
+                ? 'bg-indigo-600 border-indigo-600 text-white'
+                : 'bg-transparent border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500'
             }`}
           >
             {fmt(t)}
@@ -1115,48 +1310,6 @@ function TimePicker({
   );
 }
 
-function Collapsible({
-  t,
-  icon,
-  title,
-  hint,
-  open,
-  onToggle,
-  children
-}: {
-  t: Tone;
-  icon: React.ReactNode;
-  title: string;
-  hint: string;
-  open: boolean;
-  onToggle: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={SECTION(t)}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className={`w-full flex items-center gap-3 text-left cursor-pointer ${
-          open ? SECTION_HEAD(t) : 'px-4 sm:px-5 py-3.5'
-        }`}
-      >
-        <span className={`head-icon w-10 h-10 rounded-xl ${SOLID[t]} text-white flex items-center justify-center shrink-0`}>{icon}</span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-base font-black text-slate-900 dark:text-white">{title}</span>
-          <span className="block text-sm text-slate-600 dark:text-slate-300">{hint}</span>
-        </span>
-        <span className="h-9 px-3 rounded-lg bg-white/95 dark:bg-slate-900 border-2 border-slate-400 dark:border-slate-500 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1 shrink-0">
-          {open ? 'Ocultar' : 'Abrir'}
-          <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </span>
-      </button>
-      {open && <div className="p-4 sm:p-5 space-y-4">{children}</div>}
-    </section>
-  );
-}
-
 function Switch({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
     <button
@@ -1165,19 +1318,19 @@ function Switch({ on, onChange, disabled }: { on: boolean; onChange: () => void;
       aria-checked={on}
       disabled={disabled}
       onClick={onChange}
-      className={`relative w-16 h-9 rounded-full shrink-0 cursor-pointer disabled:opacity-50 transition-colors ${
+      className={`relative w-14 h-8 rounded-full shrink-0 cursor-pointer disabled:opacity-50 transition-colors ${
         on ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'
       }`}
     >
       <span
-        className={`absolute top-1 left-1 w-7 h-7 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-7' : ''}`}
+        className={`absolute top-1 left-1 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-6' : ''}`}
       />
       <span className="sr-only">{on ? 'Encendido' : 'Apagado'}</span>
     </button>
   );
 }
 
-/** Botón de acción con texto (Cambiar / Eliminar). */
+/** Botón de acción de una fila (Cambiar / Eliminar). */
 function ActionBtn({
   onClick,
   danger = false,
@@ -1191,10 +1344,10 @@ function ActionBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`h-10 px-3 rounded-xl border-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer bg-white/95 dark:bg-slate-900 ${
+      className={`h-9 px-3 rounded-lg border text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer bg-transparent ${
         danger
-          ? 'border-rose-500 dark:border-rose-500 text-rose-700 dark:text-rose-300 hover:border-rose-700'
-          : 'border-slate-400 dark:border-slate-500 text-slate-800 dark:text-slate-100 hover:border-slate-600'
+          ? 'border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10'
+          : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
       }`}
     >
       {children}
@@ -1202,13 +1355,13 @@ function ActionBtn({
   );
 }
 
-/** Botón "Agregar" del encabezado de cada sección, en el color de la sección. */
-function AddBtn({ color, onClick, children }: { color: string; onClick: () => void; children: React.ReactNode }) {
+/** Botón "Agregar" junto al título de una sección. */
+function AddBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={HEAD_BTN}
+      className="h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
     >
       <Plus className="w-4 h-4 shrink-0" />
       {children}
@@ -1236,26 +1389,26 @@ function ThemeCard({
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`relative p-4 rounded-2xl border-2 text-left space-y-3 cursor-pointer ${
+      className={`relative p-3 sm:p-4 rounded-2xl border text-left space-y-3 cursor-pointer bg-transparent ${
         on
-          ? 'bg-emerald-100 dark:bg-emerald-500/15 border-emerald-600 ring-2 ring-emerald-600'
-          : 'bg-white/95 dark:bg-slate-900 border-slate-400 dark:border-slate-500 hover:border-slate-600'
+          ? 'border-indigo-500 ring-2 ring-indigo-500/40'
+          : 'border-slate-300 dark:border-slate-600 hover:border-slate-400 dark:hover:border-slate-500'
       }`}
     >
       {on && (
-        <span className="absolute top-3 right-3 w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+        <span className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center">
           <Check className="w-4 h-4" />
         </span>
       )}
-      <div className={`h-20 rounded-xl border flex items-center justify-center ${preview} ${on ? '' : ''}`}>
+      <div className={`h-16 sm:h-20 rounded-xl border flex items-center justify-center ${preview}`}>
         <span className={title === 'Oscura' ? 'text-slate-200' : 'text-amber-500'}>{icon}</span>
       </div>
       <div>
-        <p className="text-base font-black text-slate-900 dark:text-white">
+        <p className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
           {title}
-          {on && <span className="ml-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">· En uso</span>}
+          {on && <span className="ml-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">· En uso</span>}
         </p>
-        <p className="text-sm text-slate-600 dark:text-slate-300">{hint}</p>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">{hint}</p>
       </div>
     </button>
   );

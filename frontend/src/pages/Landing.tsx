@@ -1,379 +1,406 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Building2, 
-  UtensilsCrossed, 
-  Leaf, 
-  FileText, 
-  ShieldCheck, 
-  Sparkles,
-  ArrowRight
-} from 'lucide-react';
 import {
-  SiReact,
-  SiVite,
-  SiTailwindcss,
-  SiJavascript,
-  SiNodedotjs,
-  SiExpress,
-  SiPostgresql,
-  SiMongodb,
-  SiVercel,
-  SiRender,
-  SiCloudinary,
-  SiGit,
-  SiThreedotjs,
-  SiGreensock,
-  SiHtml5,
-  SiCss
-} from "react-icons/si";
+  BedDouble,
+  Wallet,
+  UtensilsCrossed,
+  Package,
+  Sparkles,
+  BarChart3,
+  Users,
+  Building2,
+  Mail,
+  MapPin
+} from 'lucide-react';
 
-// Lista de tecnologías para el Loop
-const techLogos = [
-  { node: <SiReact />, title: "React", href: "https://react.dev" },
-  { node: <SiVite />, title: "Vite", href: "https://vite.dev" },
-  { node: <SiTailwindcss />, title: "Tailwind CSS", href: "https://tailwindcss.com" },
-  { node: <SiJavascript />, title: "JavaScript", href: "https://developer.mozilla.org/docs/Web/JavaScript" },
-  { node: <SiNodedotjs />, title: "Node.js", href: "https://nodejs.org" },
-  { node: <SiExpress />, title: "Express", href: "https://expressjs.com" },
-  { node: <SiPostgresql />, title: "PostgreSQL", href: "https://www.postgresql.org" },
-  { node: <SiMongodb />, title: "MongoDB", href: "https://www.mongodb.com" },
-  { node: <SiVercel />, title: "Vercel", href: "https://vercel.com" },
-  { node: <SiRender />, title: "Render", href: "https://render.com" },
-  { node: <SiCloudinary />, title: "Cloudinary", href: "https://cloudinary.com" },
-  { node: <SiGit />, title: "Git", href: "https://git-scm.com" },
-  { node: <SiThreedotjs />, title: "Three.js", href: "https://threejs.org" },
-  { node: <SiGreensock />, title: "GSAP", href: "https://gsap.com" },
-  { node: <SiHtml5 />, title: "HTML5", href: "https://developer.mozilla.org/docs/Web/HTML" },
-  { node: <SiCss />, title: "CSS3", href: "https://developer.mozilla.org/docs/Web/CSS" }
+/* =========================================================================
+   Página del producto (/inicio).
+   Idea central: el casillero de llaves de la recepción. Llave en el gancho =
+   habitación libre; gancho vacío = la llave la tiene el huésped. Es lo mismo
+   que el sistema muestra en Recepción, contado con el objeto que todo dueño
+   de hotel conoce.
+
+   Todos los colores van en hexadecimal (no clases de la paleta de la app)
+   para que las reglas globales de modo oscuro de style.css no afecten esta
+   página pública.
+========================================================================= */
+
+const C = {
+  paper: '#F4F7FB',
+  ink: '#0F2340',
+  inkSoft: '#4A5B76',
+  blue: '#1D5FD1',
+  blueDark: '#164BA8',
+  brass: '#B8862B',
+  line: '#DCE3EE',
+  board: '#13294A'
+};
+
+type RoomState = 'libre' | 'ocupada' | 'limpieza';
+
+const ROOMS: Array<{ n: string; s: RoomState }> = [
+  { n: '101', s: 'libre' },
+  { n: '102', s: 'ocupada' },
+  { n: '103', s: 'libre' },
+  { n: '104', s: 'limpieza' },
+  { n: '201', s: 'ocupada' },
+  { n: '202', s: 'libre' },
+  { n: '203', s: 'libre' },
+  { n: '204', s: 'limpieza' },
+  { n: '301', s: 'libre' },
+  { n: '302', s: 'ocupada' },
+  { n: '303', s: 'libre' },
+  { n: '304', s: 'libre' }
 ];
 
+const TILTS = [-3, 2, -1, 3, 1, -2, 2, -3, -1, 3, -2, 1];
+
+const DAY: Array<{ time: string; text: string }> = [
+  { time: '6:00 a. m.', text: 'Abres la caja con la base del día.' },
+  { time: '10:40 a. m.', text: 'Sale la 204. El sistema cobra lo pendiente y la deja “Por limpiar”.' },
+  { time: '11:15 a. m.', text: 'Limpieza la marca lista y vuelve a quedar libre.' },
+  { time: '3:20 p. m.', text: 'Llega una familia: cédula, acompañantes y abono en un solo registro.' },
+  { time: '8:00 p. m.', text: 'Piden la cena a la habitación y se carga a su cuenta.' },
+  { time: '10:00 p. m.', text: 'Cierras el turno y ves al peso si la caja cuadra.' }
+];
+
+const FEATURES: Array<{ icon: React.ReactNode; title: string; text: string }> = [
+  { icon: <BedDouble className="w-5 h-5" />, title: 'Recepción y reservas', text: 'Habitaciones, llegadas, salidas y lo que debe cada huésped.' },
+  { icon: <Wallet className="w-5 h-5" />, title: 'Caja por turnos', text: 'Entradas, salidas, conteo y cierre con la diferencia exacta.' },
+  { icon: <UtensilsCrossed className="w-5 h-5" />, title: 'Servicios', text: 'Restaurante, lavandería y minibar, al contado o a la cuenta de la habitación.' },
+  { icon: <Package className="w-5 h-5" />, title: 'Inventario', text: 'Lo que hay en bodega, lo que se está acabando y lo que toca comprar.' },
+  { icon: <Sparkles className="w-5 h-5" />, title: 'Limpieza y mantenimiento', text: 'Qué habitación falta por limpiar y cuál está fuera de servicio.' },
+  { icon: <BarChart3 className="w-5 h-5" />, title: 'Contabilidad y reportes', text: 'Reportes en PDF con el nombre de tu hotel, listos para el contador.' },
+  { icon: <Users className="w-5 h-5" />, title: 'Personal y permisos', text: 'Cada empleado entra con su usuario y ve solo lo que le corresponde.' },
+  { icon: <Building2 className="w-5 h-5" />, title: 'Varias sedes', text: 'Si tienes otro hotel, lo manejas desde la misma cuenta.' }
+];
+
+const DISPLAY = { fontFamily: "'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif" };
+
 export default function Landing() {
-  const whatsappNumber = "573222067870";
-  const whatsappDisplay = "322 206 7870";
-  const email = "cardozobrayan334@gmail.com";
-  const location = "La Dorada, Caldas";
-  const developer = "Brayan Cardozo";
-  const slogan = "Impulsamos tu negocio al siguiente nivel.";
+  const whatsappNumber = '573222067870';
+  const whatsappDisplay = '322 206 7870';
+  const email = 'cardozobrayan334@gmail.com';
+  const location = 'La Dorada, Caldas';
+  const developer = 'Brayan Cardozo';
   const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    "Hola NeXo, vi su página web y me interesa una cotización."
+    'Hola, vi HOVENTRA y quiero ver una demostración para mi hotel.'
   )}`;
 
+  const counts = ROOMS.reduce(
+    (acc, r) => ({ ...acc, [r.s]: acc[r.s] + 1 }),
+    { libre: 0, ocupada: 0, limpieza: 0 } as Record<RoomState, number>
+  );
+
   return (
-    <div className="min-h-screen text-slate-100 font-sans selection:bg-indigo-500 selection:text-white flex flex-col justify-between bg-[#060912]">
-      
-      {/* SECCIÓN SUPERIOR (CONTIENE EL FONDO Y LA IMAGEN QUE SE ESTIRA HASTA EL INICIO DEL FOOTER) */}
-      <div 
-        className="relative overflow-hidden flex-1 flex flex-col justify-start"
-        style={{
-          backgroundImage: `
-            radial-gradient(circle at 75% 30%, rgba(99, 102, 241, 0.20), transparent 60%),
-            radial-gradient(circle at 20% 25%, rgba(99, 102, 241, 0.10), transparent 50%),
-            radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.05), transparent 50%),
-            linear-gradient(rgba(255, 255, 255, 0.007) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.007) 1px, transparent 1px)
-          `,
-          backgroundSize: '100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px'
-        }}
-      >
-        {/* Imagen de fondo cinematográfica estirada al 100% de la sección superior */}
-        <div 
-          className="absolute inset-0 z-0 pointer-events-none overflow-hidden"
-          style={{
-            maskImage: 'linear-gradient(to right, rgba(0,0,0,0) 45%, rgba(0,0,0,1) 85%)',
-            WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,0) 45%, rgba(0,0,0,1) 85%)'
-          }}
-        >
-          <img 
-            src="/fondoPAGE.png" 
-            alt="Background Banner" 
-            className="absolute right-0 top-0 w-full md:w-[60%] lg:w-[50%] h-full object-cover opacity-60" 
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#060912]/30 to-[#060912] to-95%"></div>
-        </div>
+    <div className="landing min-h-screen" style={{ backgroundColor: C.paper, color: C.ink }}>
+      <style>{LANDING_CSS}</style>
 
-        {/* Luces decorativas de fondo adicionales */}
-        <div className="absolute top-[-10%] left-[-5%] w-[450px] h-[450px] bg-indigo-600/5 rounded-full blur-[130px] -z-10 pointer-events-none"></div>
-
-        {/* Navbar Superior (Transparente sin fondos) */}
-        <header className="max-w-7xl mx-auto w-full px-6 py-6 flex items-center justify-between border-b border-slate-900/30 sticky top-0 bg-transparent z-50">
-          <div className="flex items-center space-x-3">
-            <div className="relative">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-lg blur-xs opacity-75"></div>
-              <img src="/favicon.png" alt="HOVENTRA" className="relative w-9 h-9 object-contain rounded-lg border border-slate-700/50 bg-slate-900 shadow-md" />
-            </div>
-            <span className="font-black text-xl tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
-              HOVENTRA
-            </span>
-          </div>
-          <Link 
-            to="/login"
-            className="relative group overflow-hidden px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.98] flex items-center space-x-1.5"
-          >
-            <span>Ingresar</span>
-            <ArrowRight className="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" />
+      {/* ---------------- Encabezado ---------------- */}
+      <header className="max-w-6xl mx-auto px-5 sm:px-8 py-5 flex items-center justify-between gap-4">
+        <Link to="/inicio" className="flex items-center gap-2.5 min-w-0" aria-label="HOVENTRA, inicio">
+          <img src="/favicon.png" alt="" className="w-9 h-9 rounded-lg object-contain" />
+          <span className="text-xl font-extrabold tracking-tight" style={DISPLAY}>
+            HOVENTRA
+          </span>
+        </Link>
+        <nav className="flex items-center gap-2 sm:gap-3">
+          <Link to="/login" className="lnd-btn lnd-btn-ghost">
+            Ingresar
           </Link>
-        </header>
+          <a href={whatsappLink} target="_blank" rel="noreferrer" className="lnd-btn lnd-btn-primary lnd-desktop-only">
+            Pedir demostración
+          </a>
+        </nav>
+      </header>
 
-        {/* Hero Section */}
-        <main className="max-w-7xl mx-auto w-full px-6 pt-20 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center relative z-10">
-          
-          {/* Info Izquierda */}
-          <div className="lg:col-span-7 space-y-8">
-            <div className="inline-flex items-center space-x-2 px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full text-indigo-400 text-xs font-semibold uppercase tracking-widest">
-              <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-              <span>Todo tu hotel. Una sola plataforma.</span>
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-              Sistema Integral de <br />
-              <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent font-black">
-                Gestión Hotelera (PMS)
-              </span>
+      <main>
+        {/* ---------------- Hero: titular + casillero de llaves ---------------- */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-6 sm:pt-12 pb-16 sm:pb-24 grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-12 lg:gap-16 items-center">
+          <div className="space-y-7">
+            <h1
+              className="font-extrabold tracking-[-0.03em] leading-[0.98]"
+              style={{ ...DISPLAY, fontSize: 'clamp(2.6rem, 6.2vw, 4.75rem)' }}
+            >
+              Tu recepción, sin cuaderno.
             </h1>
-
-            <p className="text-slate-400 text-base sm:text-lg leading-relaxed max-w-xl font-medium">
-              Un solo sistema con **todas las funcionalidades** para operar tu hotel de principio a fin: Recepción, Reservas, Habitaciones, Folios, Caja por Turno, Housekeeping, Restaurante/POS, Inventario, Mantenimiento y Contabilidad en una plataforma Multi-Tenant segura.
+            <p className="text-[17px] sm:text-lg leading-relaxed max-w-[34rem]" style={{ color: C.inkSoft }}>
+              HOVENTRA lleva las habitaciones, los huéspedes, la caja de cada turno y lo que vendes, en un solo lugar. Lo
+              usas desde el computador o el celular, sin instalar nada.
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 pt-2">
-              <Link 
-                to="/login"
-                className="px-8 py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-650 text-white font-bold rounded-2xl text-base shadow-xl shadow-indigo-650/30 transition-all hover:scale-[1.02] active:scale-[0.98] text-center"
-              >
-                Ingresar al Sistema
+            <div className="flex flex-col sm:flex-row gap-3">
+              <a href={whatsappLink} target="_blank" rel="noreferrer" className="lnd-btn lnd-btn-primary lnd-btn-lg">
+                Pedir demostración por WhatsApp
+              </a>
+              <Link to="/login" className="lnd-btn lnd-btn-ghost lnd-btn-lg">
+                Ya tengo cuenta
               </Link>
-              <div className="inline-flex items-center justify-center space-x-2.5 px-5 py-3 border border-slate-800 bg-slate-900/50 rounded-2xl text-slate-400 text-sm font-semibold select-none">
-                <ShieldCheck className="w-4.5 h-4.5 text-emerald-400" />
-                <span>Aislamiento Multi-Tenant y Encriptación</span>
-              </div>
             </div>
           </div>
 
-          {/* Columna derecha vacía para apreciar la imagen de fondo */}
-          <div className="lg:col-span-5 h-[100px] lg:h-auto"></div>
-        </main>
-
-        {/* Sección de Cards al Fondo (Abajo de la Hero con espaciado equilibrado) */}
-        <section className="max-w-7xl mx-auto w-full px-6 mt-8 mb-24 relative z-10">
-          <h2 className="text-xs font-bold uppercase tracking-[0.25em] text-slate-500 mb-8 text-center lg:text-left">
-            Módulos Integrados del PMS Hotelero
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            
-            <div className="p-6 bg-[#0c101d]/65 backdrop-blur-xs border border-slate-900/80 hover:border-indigo-500/30 rounded-3xl space-y-4 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_15px_30px_-10px_rgba(99,102,241,0.05)] group">
-              <div className="p-3 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-2xl w-fit">
-                <Building2 className="w-6 h-6" />
+          {/* Casillero de llaves */}
+          <figure className="space-y-4 w-full max-w-lg mx-auto lg:max-w-none" aria-label="Ejemplo del estado de las habitaciones">
+            <div className="lnd-board rounded-[28px] p-5 sm:p-7" style={{ backgroundColor: C.board }}>
+              <div className="flex items-center justify-between mb-5">
+                <span
+                  className="px-3 py-1 rounded-md text-sm font-bold"
+                  style={{ ...DISPLAY, backgroundColor: C.brass, color: '#1C1406' }}
+                >
+                  Recepción
+                </span>
+                <span className="text-sm font-semibold" style={{ color: '#AFC0DA' }}>
+                  Hoy
+                </span>
               </div>
-              <h3 className="font-bold text-white text-lg group-hover:text-indigo-400 transition-colors">Recepción, Reservas y Folios</h3>
-              <p className="text-slate-400 text-xs leading-relaxed font-medium">
-                Control de habitaciones, reservas, check-in/out, acompañantes, folios de estancia y alertas de saldos en tiempo real.
+              <ul className="grid grid-cols-4 gap-x-3 sm:gap-x-5 gap-y-6 sm:gap-y-8">
+                {ROOMS.map((r, i) => (
+                  <li key={r.n} className="flex flex-col items-center">
+                    <span className="lnd-hook" aria-hidden />
+                    {r.s === 'ocupada' ? (
+                      <span
+                        className="lnd-tag lnd-tag-empty"
+                        style={{ animationDelay: `${120 + i * 55}ms` }}
+                        aria-label={`Habitación ${r.n}, ocupada`}
+                      >
+                        <span className="lnd-tag-num" style={DISPLAY}>
+                          {r.n}
+                        </span>
+                        <span className="lnd-tag-state">Ocupada</span>
+                      </span>
+                    ) : (
+                      <span
+                        className={`lnd-tag ${r.s === 'libre' ? 'lnd-tag-free' : 'lnd-tag-clean'}`}
+                        style={{ ['--tilt' as string]: `${TILTS[i]}deg`, animationDelay: `${120 + i * 55}ms` }}
+                        aria-label={`Habitación ${r.n}, ${r.s === 'libre' ? 'libre' : 'por limpiar'}`}
+                      >
+                        <span className="lnd-tag-hole" aria-hidden />
+                        <span className="lnd-tag-num" style={DISPLAY}>
+                          {r.n}
+                        </span>
+                        <span className="lnd-tag-state">{r.s === 'libre' ? 'Libre' : 'Por limpiar'}</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <figcaption className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold" style={{ color: C.inkSoft }}>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#1E9467' }} />
+                {counts.libre} libres: la llave está en el gancho
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-3 h-3 rounded-sm border-2 border-dashed" style={{ borderColor: '#D9485A' }} />
+                {counts.ocupada} ocupadas: la llave la tiene el huésped
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: '#D99A0B' }} />
+                {counts.limpieza} por limpiar
+              </span>
+            </figcaption>
+          </figure>
+        </section>
+
+        {/* ---------------- Un día en tu hotel (secuencia real: línea de tiempo) ---------------- */}
+        <section className="border-y" style={{ borderColor: C.line, backgroundColor: '#FFFFFF' }}>
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 grid lg:grid-cols-[18rem_minmax(0,1fr)] gap-10 lg:gap-16">
+            <div className="space-y-3">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] leading-tight" style={DISPLAY}>
+                Un día en tu hotel
+              </h2>
+              <p className="text-base leading-relaxed" style={{ color: C.inkSoft }}>
+                Todo lo que pasa en el turno queda registrado en el momento, sin pasar nada a limpio después.
               </p>
             </div>
-
-            <div className="p-6 bg-[#0c101d]/65 backdrop-blur-xs border border-slate-900/80 hover:border-rose-500/30 rounded-3xl space-y-4 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_15px_30px_-10px_rgba(244,63,94,0.05)] group">
-              <div className="p-3 bg-rose-500/10 text-rose-45 border border-rose-500/20 rounded-2xl w-fit">
-                <UtensilsCrossed className="w-6 h-6" />
-              </div>
-              <h3 className="font-bold text-white text-lg group-hover:text-rose-400 transition-colors">Restaurante y Servicios POS</h3>
-              <p className="text-slate-400 text-xs leading-relaxed font-medium">
-                Comedor, Room Service, Minibar y Lavandería con pago directo en caja o cargo automático al folio de la habitación.
-              </p>
-            </div>
-
-            <div className="p-6 bg-[#0c101d]/65 backdrop-blur-xs border border-slate-900/80 hover:border-amber-500/30 rounded-3xl space-y-4 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_15px_30px_-10px_rgba(245,158,11,0.05)] group">
-              <div className="p-3 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-2xl w-fit">
-                <Leaf className="w-6 h-6" />
-              </div>
-              <h3 className="font-bold text-white text-lg group-hover:text-amber-400 transition-colors">Housekeeping e Inventario</h3>
-              <p className="text-slate-400 text-xs leading-relaxed font-medium">
-                Control de limpieza de habitaciones, mantenimiento preventivo/correctivo, Kardex de insumos, amenidades y compras.
-              </p>
-            </div>
-
-            <div className="p-6 bg-[#0c101d]/65 backdrop-blur-xs border border-slate-900/80 hover:border-emerald-500/30 rounded-3xl space-y-4 hover:-translate-y-1 transition-all duration-300 hover:shadow-[0_15px_30px_-10px_rgba(16,185,129,0.05)] group">
-              <div className="p-3 bg-emerald-500/10 text-emerald-455 border border-emerald-500/20 rounded-2xl w-fit">
-                <FileText className="w-6 h-6" />
-              </div>
-              <h3 className="font-bold text-white text-lg group-hover:text-emerald-400 transition-colors">Caja, Contabilidad y Reportes</h3>
-              <p className="text-slate-400 text-xs leading-relaxed font-medium">
-                Control de caja por turno, contabilidad de partida doble, estados financieros y exportación en PDF y Excel.
-              </p>
-            </div>
-
+            <ol className="relative">
+              {DAY.map((d, i) => (
+                <li key={d.time} className="grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] gap-4 pb-7 last:pb-0">
+                  <span className="text-sm sm:text-base font-bold tabular-nums pt-0.5" style={{ color: C.blue }}>
+                    {d.time}
+                  </span>
+                  <span className="relative pl-6 text-base sm:text-[17px] leading-relaxed">
+                    <span
+                      className="absolute left-0 top-2 w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: i === DAY.length - 1 ? C.brass : C.blue }}
+                      aria-hidden
+                    />
+                    {i < DAY.length - 1 && (
+                      <span className="absolute left-[4px] top-5 -bottom-7 w-px" style={{ backgroundColor: C.line }} aria-hidden />
+                    )}
+                    {d.text}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-      </div>
-
-      {/* FOOTER COPIADO TAL CUAL DE NEXU */}
-      <footer className="relative overflow-hidden border-t border-[#1c2740] bg-[#060912]">
-        {/* Línea de acento superior */}
-        <div className="h-px w-full bg-gradient-to-r from-transparent via-[#22d3ee]/50 to-transparent" />
-
-        {/* Carrusel de tecnologías */}
-        <div className="border-b border-[#1c2740] py-12">
-          <p className="mb-9 text-center text-sm font-semibold uppercase tracking-[0.3em] text-[#94a3b8]">
-            Tecnologías que usamos
-          </p>
-          
-          <div className="relative overflow-hidden w-full flex">
-            {/* Degradados laterales para difuminar */}
-            <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#060912] to-transparent z-10 pointer-events-none"></div>
-            <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#060912] to-transparent z-10 pointer-events-none"></div>
-
-            <div className="animate-marquee flex items-center gap-16 py-2 select-none">
-              {/* Primer bloque */}
-              {techLogos.map((tech, i) => (
-                <a 
-                  key={`t1-${i}`} 
-                  href={tech.href} 
-                  target="_blank" 
-                  rel="noreferrer" 
-                  className="text-[#94a3b8] hover:text-white text-[32px] transition-all hover:scale-115 flex items-center justify-center"
-                  title={tech.title}
-                >
-                  {tech.node}
-                </a>
-              ))}
-              {/* Segundo bloque para bucle continuo */}
-              {techLogos.map((tech, i) => (
-                <a 
-                  key={`t2-${i}`} 
-                  href={tech.href} 
-                  target="_blank" 
-                  rel="noreferrer" 
-                  className="text-[#94a3b8] hover:text-white text-[32px] transition-all hover:scale-115 flex items-center justify-center"
-                  title={tech.title}
-                >
-                  {tech.node}
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Información Principal del Footer */}
-        <div className="mx-auto max-w-6xl px-6 py-16">
-          <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
-            
-            {/* Marca */}
-            <div className="lg:col-span-1 space-y-5">
-              <a href="#inicio" className="flex items-center gap-3">
-                <img
-                  src="/nexo-logo.png"
-                  alt="Logo NeXo"
-                  className="w-14 h-14 object-contain"
-                  draggable={false}
-                />
-                <span className="text-4xl font-bold tracking-tight text-[#e8eefc]">
-                  Ne<span className="text-[#22d3ee]">X</span>o
-                </span>
-              </a>
-              <p className="max-w-xs text-base leading-relaxed text-[#94a3b8] font-medium">
-                {slogan} Desarrollo de software y web para negocios que quieren crecer.
-              </p>
-            </div>
-
-            {/* Navegación */}
-            <div>
-              <h4 className="text-base font-semibold uppercase tracking-wider text-[#e8eefc]">
-                Navegación
-              </h4>
-              <ul className="mt-5 space-y-3 font-medium text-sm">
-                <li>
-                  <a href="#inicio" className="text-base text-[#94a3b8] transition-colors hover:text-[#22d3ee]">
-                    Inicio
-                  </a>
-                </li>
-                <li>
-                  <a href="#servicios" className="text-base text-[#94a3b8] transition-colors hover:text-[#22d3ee]">
-                    Servicios
-                  </a>
-                </li>
-                <li>
-                  <a href="#portafolio" className="text-base text-[#94a3b8] transition-colors hover:text-[#22d3ee]">
-                    Portafolio
-                  </a>
-                </li>
-                <li>
-                  <a href="#contacto" className="text-base text-[#94a3b8] transition-colors hover:text-[#22d3ee]">
-                    Contacto
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Servicios */}
-            <div>
-              <h4 className="text-base font-semibold uppercase tracking-wider text-[#e8eefc]">
-                Servicios
-              </h4>
-              <ul className="mt-5 space-y-3 text-base font-medium text-[#94a3b8]">
-                <li>Páginas web</li>
-                <li>Sistemas a medida</li>
-                <li>Automatizaciones</li>
-                <li>Soporte y mantenimiento</li>
-              </ul>
-            </div>
-
-            {/* Contacto */}
-            <div>
-              <h4 className="text-base font-semibold uppercase tracking-wider text-[#e8eefc]">
-                Contacto
-              </h4>
-              <ul className="mt-5 space-y-4 font-medium text-sm">
-                <li>
-                  <a
-                    href={whatsappLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group flex items-center gap-3 text-base text-[#94a3b8] transition-colors hover:text-[#22d3ee]"
-                  >
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-[#22d3ee]" aria-hidden>
-                      <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.11 3.22 5.11 4.51.71.31 1.27.49 1.71.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z" />
-                      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.13h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24z" />
-                    </svg>
-                    <span>{whatsappDisplay}</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`mailto:${email}`}
-                    className="group flex items-center gap-3 text-base text-[#94a3b8] transition-colors hover:text-[#22d3ee]"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-[#22d3ee]" aria-hidden>
-                      <rect x="2" y="4" width="20" height="16" rx="2" />
-                      <path d="m22 7-10 6L2 7" />
-                    </svg>
-                    <span className="truncate">{email}</span>
-                  </a>
-                </li>
-                <li className="flex items-center gap-3 text-base text-[#94a3b8]">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-[#22d3ee]" aria-hidden>
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                  <span>{location}</span>
-                </li>
-              </ul>
-            </div>
-
-          </div>
-        </div>
-
-        {/* Barra inferior */}
-        <div className="border-t border-[#1c2740]">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-6 text-base text-[#94a3b8] sm:flex-row">
-            <p>© 2026 NeXo. Todos los derechos reservados.</p>
-            <p>
-              Diseñado y desarrollado por{" "}
-              <span className="font-semibold text-white">{developer}</span>
+        {/* ---------------- Qué incluye ---------------- */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-20 space-y-10">
+          <div className="max-w-2xl space-y-3">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] leading-tight" style={DISPLAY}>
+              Qué incluye
+            </h2>
+            <p className="text-base leading-relaxed" style={{ color: C.inkSoft }}>
+              Un solo sistema para todo el hotel. Activas lo que usas y cada empleado ve su parte.
             </p>
           </div>
+          <ul className="grid sm:grid-cols-2 gap-x-12 border-t" style={{ borderColor: C.line }}>
+            {FEATURES.map((f) => (
+              <li key={f.title} className="flex gap-4 py-5 border-b" style={{ borderColor: C.line }}>
+                <span
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: '#E6EEFB', color: C.blue }}
+                  aria-hidden
+                >
+                  {f.icon}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-base font-bold">{f.title}</span>
+                  <span className="block text-[15px] leading-relaxed" style={{ color: C.inkSoft }}>
+                    {f.text}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ---------------- Cierre ---------------- */}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-16 sm:pb-24">
+          <div className="rounded-[28px] px-6 py-10 sm:px-12 sm:py-14 grid lg:grid-cols-[minmax(0,1fr)_auto] gap-8 items-center" style={{ backgroundColor: C.board, color: '#F4F7FB' }}>
+            <div className="space-y-3 max-w-xl">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] leading-tight" style={DISPLAY}>
+                ¿Lo quieres ver con tus habitaciones?
+              </h2>
+              <p className="text-base sm:text-lg leading-relaxed" style={{ color: '#C3D0E4' }}>
+                Escríbenos y te lo mostramos con los precios y las habitaciones de tu hotel.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 lg:items-end">
+              <a href={whatsappLink} target="_blank" rel="noreferrer" className="lnd-btn lnd-btn-brass lnd-btn-lg">
+                Escribir por WhatsApp
+              </a>
+              <span className="text-sm font-semibold" style={{ color: '#AFC0DA' }}>
+                {whatsappDisplay}
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ---------------- Pie ---------------- */}
+      <footer className="border-t" style={{ borderColor: C.line }}>
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 grid gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="space-y-2 max-w-md">
+            <p className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: C.board }}>
+                <img src="/nexo-logo.png" alt="" className="w-6 h-6 object-contain" draggable={false} />
+              </span>
+              <span className="text-lg font-extrabold" style={DISPLAY}>
+                NeXo
+              </span>
+            </p>
+            <p className="text-sm leading-relaxed" style={{ color: C.inkSoft }}>
+              HOVENTRA es un producto de NeXo, desarrollo de software para negocios que quieren crecer.
+            </p>
+          </div>
+          <ul className="space-y-2.5 text-sm font-semibold" style={{ color: C.inkSoft }}>
+            <li>
+              <a href={whatsappLink} target="_blank" rel="noreferrer" className="lnd-link inline-flex items-center gap-2">
+                <WhatsIcon /> {whatsappDisplay}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${email}`} className="lnd-link inline-flex items-center gap-2 break-all">
+                <Mail className="w-4 h-4 shrink-0" /> {email}
+              </a>
+            </li>
+            <li className="inline-flex items-center gap-2">
+              <MapPin className="w-4 h-4 shrink-0" /> {location}
+            </li>
+          </ul>
+        </div>
+        <div className="border-t" style={{ borderColor: C.line }}>
+          <p className="max-w-6xl mx-auto px-5 sm:px-8 py-5 text-sm" style={{ color: C.inkSoft }}>
+            © 2026 NeXo. Diseñado y desarrollado por <span className="font-bold" style={{ color: C.ink }}>{developer}</span>.
+          </p>
         </div>
       </footer>
-
     </div>
   );
 }
+
+function WhatsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 shrink-0" aria-hidden>
+      <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.11 3.22 5.11 4.51.71.31 1.27.49 1.71.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z" />
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.13h-.01c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24z" />
+    </svg>
+  );
+}
+
+/* Estilos propios de la landing (botones, casillero y su única animación). */
+const LANDING_CSS = `
+.landing { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+.landing .lnd-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 2.75rem; padding: 0 1.1rem; border-radius: 0.8rem;
+  font-weight: 700; font-size: 0.95rem; white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.landing .lnd-desktop-only { display: none; }
+@media (min-width: 640px) { .landing .lnd-desktop-only { display: inline-flex; } }
+.landing .lnd-btn-lg { height: 3.4rem; padding: 0 1.6rem; font-size: 1rem; }
+.landing .lnd-btn-primary { background: ${C.blue}; color: #fff; }
+.landing .lnd-btn-primary:hover { background: ${C.blueDark}; }
+.landing .lnd-btn-ghost { color: ${C.ink}; border: 1.5px solid #C5D0E0; background: transparent; }
+.landing .lnd-btn-ghost:hover { border-color: ${C.ink}; }
+.landing .lnd-btn-brass { background: #D9A441; color: #1C1406; }
+.landing .lnd-btn-brass:hover { background: #E6B456; }
+.landing .lnd-btn:focus-visible, .landing .lnd-link:focus-visible, .landing a:focus-visible {
+  outline: 3px solid ${C.blue}; outline-offset: 3px;
+}
+.landing .lnd-link:hover { color: ${C.ink}; }
+
+/* Casillero */
+.landing .lnd-board { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 24px 48px -24px rgba(15,35,64,.55); }
+.landing .lnd-hook {
+  width: 10px; height: 10px; border-radius: 9999px; background: ${C.brass};
+  box-shadow: 0 0 0 3px rgba(184,134,43,.25);
+}
+.landing .lnd-tag {
+  --tilt: 0deg;
+  position: relative; margin-top: 6px; width: 100%; max-width: 5.5rem; aspect-ratio: 3 / 4;
+  border-radius: 12px 12px 16px 16px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+  transform-origin: 50% -6px; transform: rotate(var(--tilt));
+  animation: lnd-hang .55s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.landing .lnd-tag::before {
+  content: ''; position: absolute; top: -8px; left: 50%; width: 2px; height: 10px;
+  margin-left: -1px; background: ${C.brass};
+}
+.landing .lnd-tag-hole {
+  position: absolute; top: 8px; width: 9px; height: 9px; border-radius: 9999px;
+  background: ${C.board}; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12);
+}
+.landing .lnd-tag-num { font-weight: 800; font-size: clamp(1.05rem, 2.6vw, 1.45rem); line-height: 1; margin-top: 10px; }
+.landing .lnd-tag-state { font-size: 10.5px; font-weight: 700; line-height: 1.1; text-align: center; padding: 0 4px; }
+.landing .lnd-tag-free { background: #E4F4EC; color: #0E4F37; box-shadow: inset 0 -5px 0 #1E9467; }
+.landing .lnd-tag-clean { background: #FCF1D6; color: #5C4103; box-shadow: inset 0 -5px 0 #D99A0B; }
+.landing .lnd-tag-empty {
+  background: transparent; color: #F2A3AD; border: 2px dashed rgba(217,72,90,.75);
+  transform: none; animation-name: lnd-fade;
+}
+.landing .lnd-tag-empty::before { display: none; }
+
+@keyframes lnd-hang {
+  0% { opacity: 0; transform: translateY(-12px) rotate(calc(var(--tilt) - 10deg)); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--tilt)); }
+}
+@keyframes lnd-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .landing .lnd-tag { animation: none; }
+}
+`;

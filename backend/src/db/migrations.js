@@ -8,6 +8,7 @@
  *   1. limpieza_datos_multitenant  -> corrige datos inconsistentes
  *   2. restricciones_multitenant   -> blindaje del esquema (FK, defaults, CHECK)
  *   3. indices_rendimiento         -> índices para consultas por hotel
+ *   4. limpiar_datos_de_ejemplo    -> borra datos de ejemplo que nunca se usaron
  *
  * En SQLite no se pueden agregar restricciones a una tabla existente, así que
  * la migración 2 reconstruye las tablas afectadas con el procedimiento oficial
@@ -445,6 +446,88 @@ const createIndexes = async (c) => {
 };
 
 /* =========================================================================
+   MIGRACIÓN 4: LIMPIEZA DE DATOS DE EJEMPLO NO USADOS
+   Las versiones anteriores creaban cada hotel con servicios, inventario,
+   proveedores, mesas y un tipo de habitación de ejemplo. Ahora el hotel nace
+   vacío. Esta migración borra esos registros de ejemplo SOLO si nunca se
+   usaron (sin ventas, compras, movimientos propios, habitaciones ni reservas);
+   lo que el hotel ya usó se conserva intacto.
+========================================================================= */
+
+const SAMPLE_DATA = {
+  catalog: [['REST-01', 'Almuerzo Ejecutivo del Día'], ['REST-02', 'Desayuno Americano / Huésped'], ['REST-03', 'Sopa del Día'], ['REST-04', 'Caldo de Costilla'], ['REST-05', 'Cena Ligera / Asado'], ['CAF-01', 'Tinto / Café Americano'], ['CAF-02', 'Café con Leche / Capuccino'], ['CAF-03', 'Combo Café + Almojábana / Pan'], ['RS-01', 'Desayuno a la Habitación'], ['RS-02', 'Combo Hamburguesa + Gaseosa'], ['MINI-01', 'Agua Embotellada 600 ml'], ['MINI-02', 'Gaseosa Personal 400 ml'], ['MINI-03', 'Cerveza Nacional Lata/Botella'], ['MINI-04', 'Snacks / Papas / Maní'], ['LAV-01', 'Lavado y Doblado por Carga / Kg'], ['LAV-02', 'Planchado de Camisa / Pantalón'], ['SRV-01', 'Parqueadero Nocturno / Día'], ['SRV-02', 'Late Check-out (Extensión de Salida)']],
+  inventory: [['INV-REST-01', 'Pechuga de Pollo / Carne Res (Porción)'], ['INV-REST-02', 'Arroz Blanco Premium'], ['INV-REST-03', 'Café Molido Especial Hotel'], ['INV-MINI-01', 'Agua Embotellada 600 ml'], ['INV-MINI-02', 'Gaseosa Personal 400 ml'], ['INV-MINI-03', 'Cerveza Nacional Lata/Botella'], ['INV-MINI-04', 'Paquete Snacks / Papas / Maní'], ['INV-AMEN-01', 'Kit Amenidades (Jabón + Shampoo)'], ['INV-AMEN-02', 'Papel Higiénico Institucional'], ['INV-ASEO-01', 'Detergente / Desinfectante Multiusos'], ['INV-ASEO-02', 'Suavizante y Detergente Ropa'], ['INV-LENC-01', 'Juego Sábanas Cama Doble Blanco'], ['INV-LENC-02', 'Toalla Cuerpo Algodón 500g'], ['INV-MANT-01', 'Bombillo LED 12W Luz Cálida']],
+  suppliers: [['Distribuidora Alimentos del Centro', '900456123-1'], ['Bebidas y Minibar Express', '900789456-2'], ['Insumos Hoteleros & Lencería S.A.S.', '901234567-8']],
+  tables: [['Mesa 1', 'Comedor Principal'], ['Mesa 2', 'Comedor Principal'], ['Mesa 3', 'Comedor Principal'], ['Mesa 4', 'Comedor Principal'], ['Terraza 1', 'Terraza'], ['Barra 1', 'Cafetería / Barra']],
+  roomType: ['STD', 'Habitación Estándar']
+};
+
+const removeUnusedSampleData = async (c) => {
+  const used = async (sql, params) => Number((await c.get(sql, params))?.n || 0) > 0;
+  const totals = { servicios: 0, inventario: 0, proveedores: 0, mesas: 0, tipos_habitacion: 0 };
+  const hotels = await c.query('SELECT id FROM hotels');
+
+  for (const { id: hotelId } of hotels) {
+    // 1. Servicios de ejemplo que nunca se vendieron
+    for (const [code, name] of SAMPLE_DATA.catalog) {
+      const row = await c.get('SELECT id FROM service_catalog WHERE hotel_id = ? AND code = ? AND name = ?', [hotelId, code, name]);
+      if (!row) continue;
+      if (await used('SELECT COUNT(*) AS n FROM service_order_items WHERE catalog_id = ?', [row.id])) continue;
+      await c.run('DELETE FROM service_recipes WHERE catalog_id = ?', [row.id]);
+      await c.run('DELETE FROM service_catalog WHERE id = ?', [row.id]);
+      totals.servicios++;
+    }
+
+    // 2. Productos de inventario de ejemplo sin movimientos propios ni compras
+    for (const [sku, name] of SAMPLE_DATA.inventory) {
+      const row = await c.get('SELECT id FROM inventory_products WHERE hotel_id = ? AND sku = ? AND name = ?', [hotelId, sku, name]);
+      if (!row) continue;
+      if (await used("SELECT COUNT(*) AS n FROM inventory_movements WHERE product_id = ? AND COALESCE(reference_code, '') <> 'INIT-INV'", [row.id])) continue;
+      if (await used('SELECT COUNT(*) AS n FROM purchase_order_items WHERE product_id = ?', [row.id])) continue;
+      if (await used('SELECT COUNT(*) AS n FROM service_recipes WHERE inventory_product_id = ?', [row.id])) continue;
+      if (await used('SELECT COUNT(*) AS n FROM service_catalog WHERE inventory_product_id = ?', [row.id])) continue;
+      await c.run("DELETE FROM inventory_movements WHERE product_id = ? AND reference_code = 'INIT-INV'", [row.id]);
+      await c.run('DELETE FROM inventory_products WHERE id = ?', [row.id]);
+      totals.inventario++;
+    }
+
+    // 3. Proveedores de ejemplo sin compras, cuentas ni productos asociados
+    for (const [name, taxId] of SAMPLE_DATA.suppliers) {
+      const row = await c.get('SELECT id FROM suppliers WHERE hotel_id = ? AND tax_id = ? AND name = ?', [hotelId, taxId, name]);
+      if (!row) continue;
+      if (await used('SELECT COUNT(*) AS n FROM purchase_orders WHERE supplier_id = ?', [row.id])) continue;
+      if (await used('SELECT COUNT(*) AS n FROM accounts_receivable_payable WHERE supplier_id = ?', [row.id])) continue;
+      if (await used('SELECT COUNT(*) AS n FROM inventory_products WHERE preferred_supplier_id = ?', [row.id])) continue;
+      await c.run('DELETE FROM suppliers WHERE id = ?', [row.id]);
+      totals.proveedores++;
+    }
+
+    // 4. Mesas de ejemplo sin pedidos
+    for (const [number, zone] of SAMPLE_DATA.tables) {
+      const row = await c.get('SELECT id FROM restaurant_tables WHERE hotel_id = ? AND number = ? AND zone = ?', [hotelId, number, zone]);
+      if (!row) continue;
+      if (await used('SELECT COUNT(*) AS n FROM service_orders WHERE table_id = ?', [row.id])) continue;
+      await c.run('DELETE FROM restaurant_tables WHERE id = ?', [row.id]);
+      totals.mesas++;
+    }
+
+    // 5. Tipo de habitación de ejemplo sin habitaciones ni reservas
+    const [rtCode, rtName] = SAMPLE_DATA.roomType;
+    const rt = await c.get('SELECT id FROM room_types WHERE hotel_id = ? AND code = ? AND name = ?', [hotelId, rtCode, rtName]);
+    if (
+      rt &&
+      !(await used('SELECT COUNT(*) AS n FROM rooms WHERE room_type_id = ?', [rt.id])) &&
+      !(await used('SELECT COUNT(*) AS n FROM reservation_rooms WHERE room_type_id = ?', [rt.id]))
+    ) {
+      await c.run('DELETE FROM room_types WHERE id = ?', [rt.id]);
+      totals.tipos_habitacion++;
+    }
+  }
+
+  return Object.entries(totals).map(([k, v]) => `${k}: ${v} eliminado(s)`);
+};
+
+/* =========================================================================
    EJECUCIÓN
 ========================================================================= */
 
@@ -463,6 +546,11 @@ const MIGRATIONS = [
     version: 3,
     name: 'indices_rendimiento',
     up: () => db.withTransaction((c) => createIndexes(c))
+  },
+  {
+    version: 4,
+    name: 'limpiar_datos_de_ejemplo',
+    up: () => db.withTransaction((c) => removeUnusedSampleData(c))
   }
 ];
 

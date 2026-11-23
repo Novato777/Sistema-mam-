@@ -28,7 +28,9 @@ const ensureColumn = async (table, column, definition) => {
   }
 };
 
-// Semilla idempotente de configuración base por hotel (Impuestos, Métodos de Pago, Departamentos y Tipo de Habitación)
+// Semilla idempotente de configuración TÉCNICA por hotel: impuestos, métodos de pago,
+// departamentos, plan de cuentas (PUC), reglas contables y plantillas de mensajes.
+// No crea datos de negocio de ejemplo.
 const ensureHotelDefaults = async (hotelId) => {
   // 1. Impuestos por defecto
   const taxCount = await get('SELECT COUNT(*) as c FROM hotel_taxes WHERE hotel_id = ?', [hotelId]);
@@ -89,166 +91,10 @@ const ensureHotelDefaults = async (hotelId) => {
     }
   }
 
-  // 4. Tipo de habitación por defecto si no tiene ninguno
-  const rtCount = await get('SELECT COUNT(*) as c FROM room_types WHERE hotel_id = ?', [hotelId]);
-  if (!rtCount || Number(rtCount.c) === 0) {
-    await run(
-      `INSERT INTO room_types (hotel_id, name, code, base_price, capacity, bed_config, amenities, description, active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-      [
-        hotelId,
-        'Habitación Estándar',
-        'STD',
-        25000,
-        2,
-        '1 Cama Doble',
-        'Baño privado, TV, Wi-Fi, Ventilador/AC',
-        'Habitación confortable para estancia individual o doble'
-      ]
-    );
-  }
-
-  // 5. Mesas iniciales de Restaurante / Cafetería por defecto (Bloque 9)
-  const tableCount = await get('SELECT COUNT(*) as c FROM restaurant_tables WHERE hotel_id = ?', [hotelId]);
-  if (!tableCount || Number(tableCount.c) === 0) {
-    const defaultTables = [
-      ['Mesa 1', 'Comedor Principal', 4],
-      ['Mesa 2', 'Comedor Principal', 4],
-      ['Mesa 3', 'Comedor Principal', 2],
-      ['Mesa 4', 'Comedor Principal', 6],
-      ['Terraza 1', 'Terraza', 4],
-      ['Barra 1', 'Cafetería / Barra', 2]
-    ];
-    for (const [number, zone, capacity] of defaultTables) {
-      await run(
-        `INSERT INTO restaurant_tables (hotel_id, number, zone, capacity, status, active)
-         VALUES (?, ?, ?, ?, 'LIBRE', 1)`,
-        [hotelId, number, zone, capacity]
-      );
-    }
-  }
-
-  // 6. Catálogo inicial de Restaurante, Cafetería, Room Service, Minibar, Lavandería y Servicios (Bloque 9)
-  const catalogCount = await get('SELECT COUNT(*) as c FROM service_catalog WHERE hotel_id = ?', [hotelId]);
-  if (!catalogCount || Number(catalogCount.c) === 0) {
-    const todayStr = getTodayString();
-    const defaultCatalog = [
-      ['RESTAURANTE', 'Platos Fuertes', 'REST-01', 'Almuerzo Ejecutivo del Día', 'Sopa, principio, proteína, arroz, ensalada y jugo natural', 14000, 6500, 'PORCION', 10],
-      ['RESTAURANTE', 'Desayunos', 'REST-02', 'Desayuno Americano / Huésped', 'Huevos al gusto, pan o arepa, queso, bebida caliente y jugo', 11000, 4500, 'PORCION', 10],
-      ['RESTAURANTE', 'Sopas y Caldos', 'REST-03', 'Sopa del Día', 'Porción individual de sopa casera caliente', 7000, 2800, 'PORCION', 5],
-      ['RESTAURANTE', 'Sopas y Caldos', 'REST-04', 'Caldo de Costilla', 'Caldo tradicional con costilla de res, papa y cilantro', 10000, 4500, 'PORCION', 8],
-      ['RESTAURANTE', 'Cenas', 'REST-05', 'Cena Ligera / Asado', 'Pechuga o carne a la plancha con acompañamiento y bebida', 16000, 7500, 'PORCION', 15],
-      ['CAFETERIA', 'Bebidas Calientes', 'CAF-01', 'Tinto / Café Americano', 'Taza de café colombiano recién colado', 2500, 700, 'UND', 3],
-      ['CAFETERIA', 'Bebidas Calientes', 'CAF-02', 'Café con Leche / Capuccino', 'Café espresso con leche vaporizada', 4500, 1400, 'UND', 4],
-      ['CAFETERIA', 'Panadería', 'CAF-03', 'Combo Café + Almojábana / Pan', 'Bebida caliente acompañada de horneado del día', 6000, 2200, 'PORCION', 3],
-      ['ROOM_SERVICE', 'Room Service', 'RS-01', 'Desayuno a la Habitación', 'Servicio completo llevado directamente a la habitación', 13500, 5000, 'SERVICIO', 15],
-      ['ROOM_SERVICE', 'Room Service', 'RS-02', 'Combo Hamburguesa + Gaseosa', 'Hamburguesa artesanal con papas y gaseosa en habitación', 20000, 9000, 'SERVICIO', 18],
-      ['MINIBAR', 'Bebidas Frías', 'MINI-01', 'Agua Embotellada 600 ml', 'Botella de agua purificada fría', 3500, 1200, 'UND', 1],
-      ['MINIBAR', 'Bebidas Frías', 'MINI-02', 'Gaseosa Personal 400 ml', 'Gaseosa surtida fría de minibar', 4500, 2000, 'UND', 1],
-      ['MINIBAR', 'Bebidas', 'MINI-03', 'Cerveza Nacional Lata/Botella', 'Cerveza fría de minibar', 6000, 2800, 'UND', 1],
-      ['MINIBAR', 'Snacks', 'MINI-04', 'Snacks / Papas / Maní', 'Paquete individual de pasabocas de minibar', 4000, 1800, 'UND', 1],
-      ['LAVANDERIA', 'Lavado y Planchado', 'LAV-01', 'Lavado y Doblado por Carga / Kg', 'Servicio estándar de lavado y secado de prendas', 15000, 4000, 'KG', 120],
-      ['LAVANDERIA', 'Planchado', 'LAV-02', 'Planchado de Camisa / Pantalón', 'Planchado express por prenda', 5000, 1200, 'UND', 30],
-      ['SERVICIOS_ADICIONALES', 'Estancia y Parqueo', 'SRV-01', 'Parqueadero Nocturno / Día', 'Cupo de parqueadero vigilado por noche/día', 10000, 0, 'SERVICIO', 1],
-      ['SERVICIOS_ADICIONALES', 'Estancia', 'SRV-02', 'Late Check-out (Extensión de Salida)', 'Extensión de salida hasta las 5:00 PM sujeta a disponibilidad', 20000, 0, 'HORA', 5]
-    ];
-    for (const [dept, cat, code, name, desc, price, cost, unit, prep] of defaultCatalog) {
-      await run(
-        `INSERT INTO service_catalog (hotel_id, department, category, code, name, description, price, cost, unit, prep_time_minutes, active, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        [hotelId, dept, cat, code, name, desc, price, cost, unit, prep, todayStr]
-      );
-    }
-  }
-
-  // 7. Proveedores iniciales por defecto (Bloque 10)
-  const supplierCount = await get('SELECT COUNT(*) as c FROM suppliers WHERE hotel_id = ?', [hotelId]);
-  if (!supplierCount || Number(supplierCount.c) === 0) {
-    const todayStr = getTodayString();
-    const defaultSuppliers = [
-      ['Distribuidora Alimentos del Centro', '900456123-1', 'Carlos Mendoza', '3104458899', 'pedidos@alimentoscentro.com', 'Restaurante y Víveres', 'Contado / 15 días'],
-      ['Bebidas y Minibar Express', '900789456-2', 'Laura Gómez', '3157891122', 'ventas@minibarexpress.com', 'Bebidas y Snacks', 'Contado'],
-      ['Insumos Hoteleros & Lencería S.A.S.', '901234567-8', 'Andrés Rojas', '3209984455', 'comercial@insumoshoteleros.com', 'Aseo, Amenidades y Lencería', '30 días']
-    ];
-    for (const [name, taxId, contact, phone, email, cat, terms] of defaultSuppliers) {
-      await run(
-        `INSERT INTO suppliers (hotel_id, name, tax_id, contact_name, phone, email, category, payment_terms, active, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        [hotelId, name, taxId, contact, phone, email, cat, terms, todayStr]
-      );
-    }
-  }
-
-  // 8. Inventario Hotelero Integral inicial por defecto (Bloque 10)
-  const invCount = await get('SELECT COUNT(*) as c FROM inventory_products WHERE hotel_id = ?', [hotelId]);
-  if (!invCount || Number(invCount.c) === 0) {
-    const todayStr = getTodayString();
-    const nowIso = new Date().toISOString();
-    const firstSup = await get('SELECT id FROM suppliers WHERE hotel_id = ? ORDER BY id ASC LIMIT 1', [hotelId]);
-    const defaultSupId = firstSup ? firstSup.id : null;
-
-    const defaultInventory = [
-      ['INV-REST-01', 'RESTAURANTE', 'Carnes y Proteínas', 'Pechuga de Pollo / Carne Res (Porción)', 'PORCION', 5200, 0, 30, 10, 15, 'Cocina / Restaurante'],
-      ['INV-REST-02', 'RESTAURANTE', 'Granos y Acompañantes', 'Arroz Blanco Premium', 'KG', 4200, 0, 25, 8, 12, 'Cocina / Restaurante'],
-      ['INV-REST-03', 'RESTAURANTE', 'Cafetería', 'Café Molido Especial Hotel', 'KG', 32000, 0, 5, 2, 3, 'Cocina / Restaurante'],
-      ['INV-MINI-01', 'MINIBAR', 'Bebidas Frías', 'Agua Embotellada 600 ml', 'UND', 1200, 3500, 48, 12, 20, 'Bar / Minibar'],
-      ['INV-MINI-02', 'MINIBAR', 'Bebidas Frías', 'Gaseosa Personal 400 ml', 'UND', 2000, 4500, 36, 12, 18, 'Bar / Minibar'],
-      ['INV-MINI-03', 'MINIBAR', 'Bebidas', 'Cerveza Nacional Lata/Botella', 'UND', 2800, 6000, 24, 10, 15, 'Bar / Minibar'],
-      ['INV-MINI-04', 'MINIBAR', 'Snacks', 'Paquete Snacks / Papas / Maní', 'UND', 1800, 4000, 20, 8, 12, 'Bar / Minibar'],
-      ['INV-AMEN-01', 'AMENIDADES', 'Baño Huésped', 'Kit Amenidades (Jabón + Shampoo)', 'KIT', 1600, 0, 80, 25, 40, 'Cuarto de Lencería / Aseo'],
-      ['INV-AMEN-02', 'AMENIDADES', 'Papelería / Baño', 'Papel Higiénico Institucional', 'ROLLO', 1400, 0, 60, 20, 30, 'Cuarto de Lencería / Aseo'],
-      ['INV-ASEO-01', 'ASEO', 'Desinfección', 'Detergente / Desinfectante Multiusos', 'LITRO', 7500, 0, 18, 5, 8, 'Cuarto de Lencería / Aseo'],
-      ['INV-ASEO-02', 'ASEO', 'Lavandería', 'Suavizante y Detergente Ropa', 'LITRO', 9800, 0, 15, 5, 8, 'Cuarto de Lencería / Aseo'],
-      ['INV-LENC-01', 'LENCERIA', 'Ropa de Cama', 'Juego Sábanas Cama Doble Blanco', 'JUEGO', 65000, 0, 20, 6, 10, 'Cuarto de Lencería / Aseo'],
-      ['INV-LENC-02', 'LENCERIA', 'Toallas', 'Toalla Cuerpo Algodón 500g', 'UND', 22000, 0, 30, 10, 15, 'Cuarto de Lencería / Aseo'],
-      ['INV-MANT-01', 'MANTENIMIENTO', 'Eléctricos', 'Bombillo LED 12W Luz Cálida', 'UND', 6500, 0, 15, 5, 8, 'Mantenimiento']
-    ];
-
-    for (const [sku, dept, cat, name, unit, cost, price, stock, minStock, reorderPt, loc] of defaultInventory) {
-      const ins = await run(
-        `INSERT INTO inventory_products (
-          hotel_id, sku, department, category, name, unit, cost, last_cost, price, stock, min_stock, reorder_point, location, preferred_supplier_id, active, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        [hotelId, sku, dept, cat, name, unit, cost, cost, price, stock, minStock, reorderPt, loc, defaultSupId, todayStr]
-      );
-
-      await run(
-        `INSERT INTO inventory_movements (
-          hotel_id, product_id, movement_type, direction, quantity, unit_cost, total_cost,
-          previous_stock, new_stock, department, source_location, target_location,
-          reference_type, reference_code, notes, movement_date, created_at
-        ) VALUES (?, ?, 'ENTRADA_AJUSTE', 'IN', ?, ?, ?, 0, ?, ?, 'Inventario Inicial', ?, 'MANUAL', 'INIT-INV', 'Carga inicial de inventario hotelero', ?, ?)`,
-        [hotelId, ins.id, stock, cost, stock * cost, stock, dept, loc, todayStr, nowIso]
-      );
-    }
-  }
-
-  // 9. Recetas / Fichas Técnicas iniciales por defecto (Bloque 10)
-  const recipeCount = await get('SELECT COUNT(*) as c FROM service_recipes WHERE hotel_id = ?', [hotelId]);
-  if (!recipeCount || Number(recipeCount.c) === 0) {
-    const todayStr = getTodayString();
-    const mappings = [
-      ['MINI-01', 'INV-MINI-01', 1, 'UND'],
-      ['MINI-02', 'INV-MINI-02', 1, 'UND'],
-      ['MINI-03', 'INV-MINI-03', 1, 'UND'],
-      ['MINI-04', 'INV-MINI-04', 1, 'UND'],
-      ['REST-01', 'INV-REST-01', 1, 'PORCION'],
-      ['REST-01', 'INV-REST-02', 0.15, 'KG'],
-      ['CAF-01', 'INV-REST-03', 0.02, 'KG'],
-      ['LAV-01', 'INV-ASEO-02', 0.15, 'LITRO']
-    ];
-    for (const [catCode, invSku, qty, unit] of mappings) {
-      const catRow = await get('SELECT id FROM service_catalog WHERE hotel_id = ? AND code = ? LIMIT 1', [hotelId, catCode]);
-      const invRow = await get('SELECT id FROM inventory_products WHERE hotel_id = ? AND sku = ? LIMIT 1', [hotelId, invSku]);
-      if (catRow && invRow) {
-        await run(
-          `INSERT INTO service_recipes (hotel_id, catalog_id, inventory_product_id, quantity, unit, notes, created_at)
-           VALUES (?, ?, ?, ?, ?, 'Ficha técnica base', ?)`,
-          [hotelId, catRow.id, invRow.id, qty, unit, todayStr]
-        );
-      }
-    }
-  }
+  // 4-9. SIN datos de ejemplo: el hotel nace vacío (sin tipos de habitación,
+  // mesas, servicios, proveedores, inventario ni recetas). El cliente configura
+  // todo desde cero. Los datos de ejemplo de versiones anteriores que nunca se
+  // usaron se limpian con la migración 4 (db/migrations.js).
 
   // 10. Plan Único de Cuentas (PUC Hotelero) base por defecto (Bloque 11)
   const pucCount = await get('SELECT COUNT(*) as c FROM accounting_accounts WHERE hotel_id = ?', [hotelId]);

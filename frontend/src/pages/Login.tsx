@@ -62,13 +62,13 @@ export default function Login() {
       {/* Luces decorativas de fondo adicionales */}
       <div className="absolute top-[-10%] left-[-5%] w-[400px] h-[400px] bg-indigo-600/5 rounded-full blur-[120px] -z-10 pointer-events-none"></div>
 
-      {/* Botón para volver al Inicio (Landing) */}
+      {/* Enlace a la página del producto (landing) */}
       <Link 
-        to="/" 
+        to="/inicio" 
         className="absolute top-6 left-6 flex items-center space-x-2 text-xs font-bold text-slate-400 hover:text-white bg-slate-900/50 hover:bg-slate-900 border border-slate-850/80 hover:border-slate-800 px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 z-50"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Volver al Inicio</span>
+        <span>Conocer el producto</span>
       </Link>
 
       {/* Contenedor Glassmorphism de Login */}
