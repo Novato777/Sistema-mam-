@@ -24,6 +24,11 @@ services:
       # Contraseña del propietario inicial (solo se usa con la base vacía)
       - key: ADMIN_PASSWORD
         sync: false
+      # Credenciales del superadministrador (Panel Master, /master)
+      - key: SUPERADMIN_USERNAME
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false
       # Clave de firma de sesiones: Render la genera aleatoria automáticamente
       - key: JWT_SECRET
         generateValue: true

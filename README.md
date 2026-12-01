@@ -280,6 +280,7 @@ Crea `backend/.env` (está en `.gitignore`, **nunca lo subas al repositorio**). 
 | `FRONTEND_URL` | ✅ | URL(s) exacta(s) del frontend para CORS, separadas por comas. Si se define, **solo** esas URLs pueden usar la API. Si falta, se acepta cualquier `*.vercel.app` (con advertencia) |
 | `ALLOW_VERCEL_PREVIEWS` | — | `1` para aceptar además los previews `*.vercel.app` aunque exista `FRONTEND_URL` |
 | `TRUST_PROXY` | — | Número de proxies delante del backend (por defecto `1` en producción). Necesario para que el límite de intentos se cuente por usuario y no para todos a la vez |
+| `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD` | ✅ | Credenciales del Panel Master (`/master`). Sin ellas el panel queda deshabilitado |
 | `ADMIN_USERNAME` | — | Usuario propietario inicial (por defecto `admin`) |
 | `ADMIN_PASSWORD` | Recomendada | Contraseña del propietario inicial |
 | `ADMIN_FULL_NAME` | — | Nombre del propietario inicial |
@@ -390,7 +391,7 @@ El backend expone unas 170 rutas. Las definiciones están en [backend/src/routes
 | Cabeceras | Helmet |
 | CORS | Solo `localhost:5173/5174`, `FRONTEND_URL` y `*.vercel.app` |
 | Auditoría | Las acciones importantes quedan en `audit_logs` |
-| Panel Master | Token firmado con alcance propio, comparación de contraseña en tiempo constante y claves por defecto solo en desarrollo |
+| Panel Master | Token firmado con alcance propio, comparación de contraseña en tiempo constante y credenciales definidas por variables de entorno |
 
 ---
 
@@ -398,8 +399,8 @@ El backend expone unas 170 rutas. Las definiciones están en [backend/src/routes
 
 En `/master` está el panel del administrador de la plataforma, que permite ver y administrar todos los hoteles clientes.
 
-- **Producción:** usuario `admin` y la contraseña fija del proyecto, guardada solo como hash bcrypt en `backend/src/routes/saasMasterRoutes.js`. No requiere variables de entorno. Para cambiarla, genera un hash nuevo y reemplázalo en ese archivo.
-- **Desarrollo local:** además de la clave del proyecto se aceptan las claves de prueba.
+- **Producción:** las credenciales se definen con las variables de entorno `SUPERADMIN_USERNAME` y `SUPERADMIN_PASSWORD` (en Render: *Environment*). Si falta alguna, el panel queda deshabilitado. El usuario no distingue mayúsculas; la contraseña sí.
+- **Desarrollo local:** si no defines esas variables, se usa `admin` / `admin123`.
 
 ---
 
@@ -407,7 +408,7 @@ En `/master` está el panel del administrador de la plataforma, que permite ver 
 
 ### Lista de verificación
 1. ✅ **Copia de seguridad** de la base de datos en Neon, porque las migraciones corren al arrancar.
-2. ✅ Configurar en el servidor del backend: `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL` y, en la primera instalación, `ADMIN_PASSWORD`.
+2. ✅ Configurar en el servidor del backend: `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD` y, en la primera instalación, `ADMIN_PASSWORD`.
 3. ✅ Configurar `VITE_API_URL` en Vercel apuntando al backend.
 4. ✅ Desplegar **backend y frontend al mismo tiempo**: las versiones deben coincidir.
 5. ✅ Prueba rápida en producción: iniciar sesión → crear una reserva → check-in → cobrar → check-out → descargar un reporte.
@@ -456,7 +457,7 @@ npm run reset-db -- mi_admin MiClaveSegura123 "Mi Hotel Principal"
 | El menú lateral aparece vacío | La sesión expiró o el usuario no tiene un hotel asignado | Cierra sesión y vuelve a entrar, o asigna el hotel en **Personal** |
 | "Demasiados intentos de inicio de sesión" | Más de 40 contraseñas incorrectas desde esa IP | Espera 15 minutos |
 | "Tu sesión fue cerrada o revocada" | Un administrador cerró la sesión o se cambió `JWT_SECRET` | Inicia sesión de nuevo |
-| No se puede entrar al Panel Master en producción | Usuario o contraseña mal escritos (distingue mayúsculas) | Usa `admin` y la clave del proyecto |
+| No se puede entrar al Panel Master en producción | Faltan las variables o la contraseña está mal escrita | Revisa `SUPERADMIN_USERNAME` y `SUPERADMIN_PASSWORD` en el servidor |
 | No deja hacer check-out | La estancia tiene saldo pendiente | Registra el pago en el folio |
 | El frontend no conecta con el backend | `VITE_API_URL` es incorrecta o el backend está apagado | Revisa la variable y vuelve a desplegar el frontend |
 | En producción no conozco la contraseña inicial | No se definió `ADMIN_PASSWORD` | Búscala en el log del primer arranque o usa `npm run reset-db` |

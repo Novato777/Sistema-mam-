@@ -10,20 +10,15 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { getJwtSecret, isProduction } = require('../config/secrets');
 
-// Credenciales del panel de superadministrador SaaS (fijas del proyecto).
-//   usuario: admin
-// La contraseña se guarda SOLO como hash bcrypt (nunca en texto plano).
-// Para cambiarla, genera un hash nuevo y reemplázalo aquí:
-//   node -e "console.log(require('bcryptjs').hashSync('NuevaClave', 12))"
-const MASTER_USERNAME = 'admin';
-const MASTER_PASSWORD_HASH = '$2b$12$azuETd9YlY9Z7b3Gwujk1Oc6GVZ8/FWs9JK/GNRIcpfmrSDBYU1OG';
-// Solo en desarrollo local se aceptan además las claves de prueba.
-const DEV_MASTER_PASSWORDS = ['admin123', 'adminpassword123'];
-
-/** Verifica la contraseña del panel contra la clave fija del proyecto. */
-const checkMasterPassword = async (password) => {
-  if (await bcrypt.compare(password, MASTER_PASSWORD_HASH)) return true;
-  return !isProduction() && DEV_MASTER_PASSWORDS.some((p) => safeEqual(password, p));
+// Credenciales del superadministrador SaaS: se definen SOLO con las variables de
+// entorno SUPERADMIN_USERNAME y SUPERADMIN_PASSWORD (en Render: Environment).
+// En desarrollo local, si faltan, se usa admin / admin123. En producción no hay
+// valores por defecto: sin las dos variables el Panel Master queda deshabilitado.
+const getMasterCredentials = () => {
+  const username = String(process.env.SUPERADMIN_USERNAME || '').trim().toLowerCase();
+  const password = String(process.env.SUPERADMIN_PASSWORD || '').trim();
+  if (username && password) return { username, password };
+  return isProduction() ? null : { username: 'admin', password: 'admin123' };
 };
 
 const safeEqual = (a, b) => {
@@ -34,7 +29,7 @@ const safeEqual = (a, b) => {
 
 /**
  * 1. Acceso al Panel Master SaaS
- * Valida credenciales de Super Administrador (ver configuración arriba)
+ * Valida credenciales de Super Administrador (ver variables de entorno arriba)
  */
 router.post('/login', async (req, res) => {
   try {
@@ -47,8 +42,14 @@ router.post('/login', async (req, res) => {
     const cleanUser = String(username).trim().toLowerCase();
     const cleanPass = String(password).trim();
 
-    const isMasterUser = safeEqual(cleanUser, MASTER_USERNAME);
-    const isMasterPass = await checkMasterPassword(cleanPass);
+    const master = getMasterCredentials();
+    if (!master) {
+      console.warn('[seguridad] Panel Master deshabilitado: define SUPERADMIN_USERNAME y SUPERADMIN_PASSWORD.');
+      return res.status(503).json({ error: 'El Panel Master no está configurado en el servidor.' });
+    }
+
+    const isMasterUser = safeEqual(cleanUser, master.username);
+    const isMasterPass = safeEqual(cleanPass, master.password);
 
     if (!isMasterUser || !isMasterPass) {
       return res.status(401).json({ error: 'Credenciales de Super Administrador inválidas.' });
